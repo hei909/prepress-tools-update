@@ -1,7 +1,7 @@
-version=3.0
-notes=Quite Imposing Plus chuyển hẳn vào menu Prepress Tools (menu Plug-ins thôi hiện), mọi chức năng của Quite vẫn dùng như cũ.
-file=PrepressBleedService.exe|283f29c63bf35277e8dc0ad40387503772bff25862df1bceffe139ea03d1f817|1433580|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/3.0/PrepressBleedService.exe
-file=core/PrepressToolsCore_3.0_x64.dll|e2d956e31b1ab528356fc457ba6112f3ea243281025847ea09314f8aca36e5c1|670720|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/3.0/PrepressToolsCore_3.0_x64.dll
-file=core/PrepressToolsCore_3.0_x86.dll|ee670ef0b96d9347acb3e8c98c0791a7fefca95e761c027599e35a495face7b6|767488|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/3.0/PrepressToolsCore_3.0_x86.dll
-pointer=core/current_x64.txt|PrepressToolsCore_3.0_x64.dll
-pointer=core/current_x86.txt|PrepressToolsCore_3.0_x86.dll
+version=4.1
+notes=Bảng panel gom mọi modul; Bù bleed dạng dọc, đầu ra RGB (giữ màu gốc) hoặc CMYK; Outline chữ thành đường cong; hộp Move mới có bàn hướng và đổi màu CMYK; giao diện kính 4 màu (thêm tím).
+file=PrepressBleedService.exe|9f6bc00206dc767a3e5f796489abe1987b5f947e5f807997d0af1194614c9a6a|1437037|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.1/PrepressBleedService.exe
+file=core/PrepressToolsCore_4.1_x64.dll|64520c8b7451e9e5ecf8bcb6e9ef3ff13a8e04bff89834cd2f43bd539dc28121|944128|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.1/PrepressToolsCore_4.1_x64.dll
+file=core/PrepressToolsCore_4.1_x86.dll|11e13a78aaca9aff0c9f7ff8bcde836dfebe9f1c0dd341a5e920667cace8f639|1070592|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.1/PrepressToolsCore_4.1_x86.dll
+pointer=core/current_x64.txt|PrepressToolsCore_4.1_x64.dll
+pointer=core/current_x86.txt|PrepressToolsCore_4.1_x86.dll
