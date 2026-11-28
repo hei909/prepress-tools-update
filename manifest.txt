@@ -1,7 +1,7 @@
-version=4.2
-notes=Hộp Move hai cột có đổi màu CMYK; Ghép thành 1 PDF: ghép ảnh và PDF nhanh hơn Combine, kéo thả file vào, mở thành PDF mới chưa lưu, dùng được khi chưa mở file; Ghép kết quả Photoshop tự tìm thư mục; PDF ghép xong tự mở và đưa lên trên; bù bleed chọn màu ra RGB hoặc CMYK.
-file=PrepressBleedService.exe|ea10a9b06874193f13d829a3e17702ddec39531b929b300f1cf4f3f07400808f|1437037|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.2/PrepressBleedService.exe
-file=core/PrepressToolsCore_4.2_x64.dll|8d8f016580747d3a088c7b0d514dbd948916f7ffc8f375382fe73cf91f53d700|1204736|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.2/PrepressToolsCore_4.2_x64.dll
-file=core/PrepressToolsCore_4.2_x86.dll|a00b32d8d606e38fd4572a4a7517dc30f9a4a8cf43c64ec23a422250912f45ac|1340928|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.2/PrepressToolsCore_4.2_x86.dll
-pointer=core/current_x64.txt|PrepressToolsCore_4.2_x64.dll
-pointer=core/current_x86.txt|PrepressToolsCore_4.2_x86.dll
+version=4.4
+notes=Dàn tem & tạo file cắt: Acrobat nới bleed và tạo đường cắt đỏ (TrimBox bo góc, dò viền hình, đường cắt có sẵn), Illustrator + Sticker Layout Pro tự dàn tờ in, lưu file IN và file CẮT; Công cụ con trỏ: bấm kéo ở vùng trống hiện thước milimet (giữ Shift khóa góc 0/45/90 độ), kéo khung chọn chuyển sang Shift + kéo; chương trình nền mở được Illustrator khi Acrobat bị chặn.
+file=PrepressBleedService.exe|a66d586f00e3437ce70a25bdf35508f8c177a0f5c64446ba70cdc1ca45c26df4|1437037|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.4/PrepressBleedService.exe
+file=core/PrepressToolsCore_4.4_x64.dll|2678ffe0c76ef4881e02362c1c748d1413da945595851e560256efb7a6d890af|1432576|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.4/PrepressToolsCore_4.4_x64.dll
+file=core/PrepressToolsCore_4.4_x86.dll|0402c12646294201a62565cd9076c077150b37b825d90d930fa291d97f4426d3|1594880|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.4/PrepressToolsCore_4.4_x86.dll
+pointer=core/current_x64.txt|PrepressToolsCore_4.4_x64.dll
+pointer=core/current_x86.txt|PrepressToolsCore_4.4_x86.dll
