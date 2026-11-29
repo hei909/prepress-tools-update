@@ -1,7 +1,7 @@
-version=4.4
-notes=Dàn tem & tạo file cắt: Acrobat nới bleed và tạo đường cắt đỏ (TrimBox bo góc, dò viền hình, đường cắt có sẵn), Illustrator + Sticker Layout Pro tự dàn tờ in, lưu file IN và file CẮT; Công cụ con trỏ: bấm kéo ở vùng trống hiện thước milimet (giữ Shift khóa góc 0/45/90 độ), kéo khung chọn chuyển sang Shift + kéo; chương trình nền mở được Illustrator khi Acrobat bị chặn.
-file=PrepressBleedService.exe|a66d586f00e3437ce70a25bdf35508f8c177a0f5c64446ba70cdc1ca45c26df4|1437037|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.4/PrepressBleedService.exe
-file=core/PrepressToolsCore_4.4_x64.dll|2678ffe0c76ef4881e02362c1c748d1413da945595851e560256efb7a6d890af|1432576|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.4/PrepressToolsCore_4.4_x64.dll
-file=core/PrepressToolsCore_4.4_x86.dll|0402c12646294201a62565cd9076c077150b37b825d90d930fa291d97f4426d3|1594880|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.4/PrepressToolsCore_4.4_x86.dll
-pointer=core/current_x64.txt|PrepressToolsCore_4.4_x64.dll
-pointer=core/current_x86.txt|PrepressToolsCore_4.4_x86.dll
+version=4.5
+notes=Bù bleed bằng Photoshop: thêm AI soát lỗi sau Content-Aware – tự tìm chữ, chi tiết bị chép ra lề (AI nhận diện chữ + đo màu lạ) và cho AI vẽ lại, còn lỗi thì kéo dãn mép; thêm chế độ Kéo dãn mép (không bao giờ lặp chi tiết); kết quả kèm ảnh *_soat_loi.jpg đánh dấu chỗ đã sửa.
+file=PrepressBleedService.exe|177712c39e2c43c1e5ccc75df1badba3718152059abc07a0ad2fe1b0f91e4656|6269686|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.5/PrepressBleedService.exe
+file=core/PrepressToolsCore_4.5_x64.dll|b8eb75fe8ffde7f2e1b4b6860ed85bd927c9d555180259bd79ec2825a11ba878|1440768|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.5/PrepressToolsCore_4.5_x64.dll
+file=core/PrepressToolsCore_4.5_x86.dll|6bd160f02c8c91d43ecf128285941cf47f46c42ad1bb3266453c6806db39024e|1604608|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.5/PrepressToolsCore_4.5_x86.dll
+pointer=core/current_x64.txt|PrepressToolsCore_4.5_x64.dll
+pointer=core/current_x86.txt|PrepressToolsCore_4.5_x86.dll
