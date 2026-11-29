@@ -1,7 +1,7 @@
-version=4.6
-notes=Cửa sổ tiến độ mới kiểu Đêm vàng (nền tối, vòng %, dải từng trang, đánh dấu trang AI đã sửa bleed); thời gian còn lại tính theo thời gian thật từng trang và khổ trang, đếm lùi đều không nhảy, hiện giờ xong dự kiến và nhớ tốc độ lần chạy trước; AI soát lỗi chỉ nạp AI vẽ lại khi trang thật sự có lỗi (trang đầu nhanh hơn); chương trình nền không tự cập nhật giữa lúc Photoshop đang chờ soát lỗi.
-file=PrepressBleedService.exe|f1e256bd4beb7a616fa5c119a0b1daba44c8ae55ae480029f8497a11aa3066c7|6305216|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.6/PrepressBleedService.exe
-file=core/PrepressToolsCore_4.6_x64.dll|f876f9c2368a0f02013b2d0bfef25d1642cc679bdc86f59cb45b6e2325459903|1470976|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.6/PrepressToolsCore_4.6_x64.dll
-file=core/PrepressToolsCore_4.6_x86.dll|4c80a60322b44d9d625735d7cdd3701b1b5346c33d1d05c31be8e405ae8d5be6|1638912|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.6/PrepressToolsCore_4.6_x86.dll
-pointer=core/current_x64.txt|PrepressToolsCore_4.6_x64.dll
-pointer=core/current_x86.txt|PrepressToolsCore_4.6_x86.dll
+version=4.7
+notes=Nút riêng trên thanh tác vụ cho cửa sổ tiến độ: biểu tượng vàng, hiện % và thanh tiến độ xanh ngay trên nút, xong chuyển xanh ✓, lỗi chuyển đỏ; nút Ẩn / – thu cửa sổ xuống thanh tác vụ (bấm biểu tượng để mở lại). Tăng bảo vệ: chương trình nền đã xóa tên hàm, script Photoshop / Illustrator được mã hóa và tự xóa sau khi chạy xong.
+file=PrepressBleedService.exe|c883a85884958e044334e1a21312d401e2c6333a17ae83ad14552497783c92be|5414912|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.7/PrepressBleedService.exe
+file=core/PrepressToolsCore_4.7_x64.dll|d16f42a40848c1635932ffd42654cbe685ae10562c20a196cf46a4bf42e4d518|1478656|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.7/PrepressToolsCore_4.7_x64.dll
+file=core/PrepressToolsCore_4.7_x86.dll|5f9d465444f4a9204436bba05d2ca3f56c678f160082043c8a0521c365f2c7fb|1649166|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.7/PrepressToolsCore_4.7_x86.dll
+pointer=core/current_x64.txt|PrepressToolsCore_4.7_x64.dll
+pointer=core/current_x86.txt|PrepressToolsCore_4.7_x86.dll
