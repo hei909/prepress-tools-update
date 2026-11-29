@@ -1,7 +1,7 @@
-version=4.5
-notes=Bù bleed bằng Photoshop: thêm AI soát lỗi sau Content-Aware – tự tìm chữ, chi tiết bị chép ra lề (AI nhận diện chữ + đo màu lạ) và cho AI vẽ lại, còn lỗi thì kéo dãn mép; thêm chế độ Kéo dãn mép (không bao giờ lặp chi tiết); kết quả kèm ảnh *_soat_loi.jpg đánh dấu chỗ đã sửa.
-file=PrepressBleedService.exe|177712c39e2c43c1e5ccc75df1badba3718152059abc07a0ad2fe1b0f91e4656|6269686|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.5/PrepressBleedService.exe
-file=core/PrepressToolsCore_4.5_x64.dll|b8eb75fe8ffde7f2e1b4b6860ed85bd927c9d555180259bd79ec2825a11ba878|1440768|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.5/PrepressToolsCore_4.5_x64.dll
-file=core/PrepressToolsCore_4.5_x86.dll|6bd160f02c8c91d43ecf128285941cf47f46c42ad1bb3266453c6806db39024e|1604608|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.5/PrepressToolsCore_4.5_x86.dll
-pointer=core/current_x64.txt|PrepressToolsCore_4.5_x64.dll
-pointer=core/current_x86.txt|PrepressToolsCore_4.5_x86.dll
+version=4.6
+notes=Cửa sổ tiến độ mới kiểu Đêm vàng (nền tối, vòng %, dải từng trang, đánh dấu trang AI đã sửa bleed); thời gian còn lại tính theo thời gian thật từng trang và khổ trang, đếm lùi đều không nhảy, hiện giờ xong dự kiến và nhớ tốc độ lần chạy trước; AI soát lỗi chỉ nạp AI vẽ lại khi trang thật sự có lỗi (trang đầu nhanh hơn); chương trình nền không tự cập nhật giữa lúc Photoshop đang chờ soát lỗi.
+file=PrepressBleedService.exe|f1e256bd4beb7a616fa5c119a0b1daba44c8ae55ae480029f8497a11aa3066c7|6305216|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.6/PrepressBleedService.exe
+file=core/PrepressToolsCore_4.6_x64.dll|f876f9c2368a0f02013b2d0bfef25d1642cc679bdc86f59cb45b6e2325459903|1470976|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.6/PrepressToolsCore_4.6_x64.dll
+file=core/PrepressToolsCore_4.6_x86.dll|4c80a60322b44d9d625735d7cdd3701b1b5346c33d1d05c31be8e405ae8d5be6|1638912|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.6/PrepressToolsCore_4.6_x86.dll
+pointer=core/current_x64.txt|PrepressToolsCore_4.6_x64.dll
+pointer=core/current_x86.txt|PrepressToolsCore_4.6_x86.dll
