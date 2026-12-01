@@ -1,7 +1,7 @@
-version=4.7
-notes=Nút riêng trên thanh tác vụ cho cửa sổ tiến độ: biểu tượng vàng, hiện % và thanh tiến độ xanh ngay trên nút, xong chuyển xanh ✓, lỗi chuyển đỏ; nút Ẩn / – thu cửa sổ xuống thanh tác vụ (bấm biểu tượng để mở lại). Tăng bảo vệ: chương trình nền đã xóa tên hàm, script Photoshop / Illustrator được mã hóa và tự xóa sau khi chạy xong.
-file=PrepressBleedService.exe|c883a85884958e044334e1a21312d401e2c6333a17ae83ad14552497783c92be|5414912|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.7/PrepressBleedService.exe
-file=core/PrepressToolsCore_4.7_x64.dll|d16f42a40848c1635932ffd42654cbe685ae10562c20a196cf46a4bf42e4d518|1478656|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.7/PrepressToolsCore_4.7_x64.dll
-file=core/PrepressToolsCore_4.7_x86.dll|5f9d465444f4a9204436bba05d2ca3f56c678f160082043c8a0521c365f2c7fb|1649166|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.7/PrepressToolsCore_4.7_x86.dll
-pointer=core/current_x64.txt|PrepressToolsCore_4.7_x64.dll
-pointer=core/current_x86.txt|PrepressToolsCore_4.7_x86.dll
+version=4.8
+notes=Hộp thoại Bù bleed thiết kế lại kiểu Đêm vàng; AI soát lỗi Content-Aware tách thành công tắc riêng, mặc định tắt cho chạy nhanh; độ phân giải đủ 16 mức từ 150 đến 2000 ppi; font giao diện mới (Be Vietnam Pro) cho toàn bộ tool. Tự cập nhật không cần bấm: mỗi lần đóng / mở Acrobat máy tự kiểm tra và tải bản mới, mở lại Acrobat là dùng luôn.
+file=PrepressBleedService.exe|ac8e98309f144f9175293e96c6522c200fe0710671b67a33fe7e198767cf3e1f|5974016|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.8/PrepressBleedService.exe
+file=core/PrepressToolsCore_4.8_x64.dll|2a9110868569c773533d880ab306a06d8c8480575789e9b2fbe35f7ad22569b1|2050560|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.8/PrepressToolsCore_4.8_x64.dll
+file=core/PrepressToolsCore_4.8_x86.dll|c8f0e40b415c80b2ee0a24a54e11cafc7af4e0f1a84c046274ddbf5420f9df20|2225678|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.8/PrepressToolsCore_4.8_x86.dll
+pointer=core/current_x64.txt|PrepressToolsCore_4.8_x64.dll
+pointer=core/current_x86.txt|PrepressToolsCore_4.8_x86.dll
