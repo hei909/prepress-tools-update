@@ -1,7 +1,9 @@
-version=4.8
-notes=Hộp thoại Bù bleed thiết kế lại kiểu Đêm vàng; AI soát lỗi Content-Aware tách thành công tắc riêng, mặc định tắt cho chạy nhanh; độ phân giải đủ 16 mức từ 150 đến 2000 ppi; font giao diện mới (Be Vietnam Pro) cho toàn bộ tool. Tự cập nhật không cần bấm: mỗi lần đóng / mở Acrobat máy tự kiểm tra và tải bản mới, mở lại Acrobat là dùng luôn.
-file=PrepressBleedService.exe|ac8e98309f144f9175293e96c6522c200fe0710671b67a33fe7e198767cf3e1f|5974016|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.8/PrepressBleedService.exe
-file=core/PrepressToolsCore_4.8_x64.dll|2a9110868569c773533d880ab306a06d8c8480575789e9b2fbe35f7ad22569b1|2050560|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.8/PrepressToolsCore_4.8_x64.dll
-file=core/PrepressToolsCore_4.8_x86.dll|c8f0e40b415c80b2ee0a24a54e11cafc7af4e0f1a84c046274ddbf5420f9df20|2225678|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.8/PrepressToolsCore_4.8_x86.dll
-pointer=core/current_x64.txt|PrepressToolsCore_4.8_x64.dll
-pointer=core/current_x86.txt|PrepressToolsCore_4.8_x86.dll
+version=4.9
+notes=AI soát lỗi Content-Aware nâng cấp mạnh: mô hình MI-GAN vẽ lại lề nhanh và đẹp hơn, nhận chữ PP-OCRv6, bắt được chữ / logo / đường viền mảnh bị chép ra lề, nền phẳng tự nối màu từ mép, soát lại lần 2 cho chắc. Thanh tiến trình tô xanh trang không phải sửa, đỏ trang AI đã sửa (kèm số trang). Hộp thoại Bù bleed và cửa sổ tiến độ đổi màu theo màu chủ đạo của bảng.
+file=ai/migan.onnx|593eba0b7e04730f1b61c0a3cbca68d97d8d6a7ff5c6a44a7b9d7fcd880fc5ae|29546882|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/shared/migan.onnx
+file=licenses/MIGAN_LICENSE.txt|13348eaaebc0b07b0faf3a92db04e0858737713a917d064b599c87cac05b571f|1082|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/shared/MIGAN_LICENSE.txt
+file=PrepressBleedService.exe|82e5101f0b5cb53a446b91fed73166ab388ac194035922b6bb98986a7ce0f8c1|11156992|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.9/PrepressBleedService.exe
+file=core/PrepressToolsCore_4.9_x64.dll|8fd0c8a3683241e160892b8837d7b1abb9897874b9b37cd00a82ecec9be2f895|2050560|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.9/PrepressToolsCore_4.9_x64.dll
+file=core/PrepressToolsCore_4.9_x86.dll|5d1f4c8764400b83ead3ada63ad6215d575c4ef7f9940ed03cc361eec3a42dda|2225166|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.9/PrepressToolsCore_4.9_x86.dll
+pointer=core/current_x64.txt|PrepressToolsCore_4.9_x64.dll
+pointer=core/current_x86.txt|PrepressToolsCore_4.9_x86.dll
