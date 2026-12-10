@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Thư viện chuỗi thao tác mẫu cho TDImpose (Automation sequences) -->
+<TDImpose version="1">
+  <Category name="Sách">
+    <Sequence name="Sách gấp lồng 2 trang/mặt, tờ vừa khít" mode="fast">
+      <Booklet binding="saddle" sheet="2up" marks="1" edge="12mm"/>
+    </Sequence>
+    <Sequence name="Sách A5 trên SRA3, kéo về gáy, bù creep giấy 0.1mm" mode="normal">
+      <Booklet binding="saddle" sheet="SRA3" scale="none" align="spine" marks="1" creepThickness="0.1mm"/>
+    </Sequence>
+    <Sequence name="Sách A5 4-up đầu đối đầu trên SRA3" mode="fast">
+      <InsertBlank cond="until" test="multiple" value="8"/>
+      <Shuffle group="8" rule="1* 8* 4 5 7* 2* 6 3" repeat="saddle"/>
+      <NUp sheet="SRA3" cols="2" rows="2" margin="5mm" marks="1"/>
+    </Sequence>
+    <Sequence name="Perfect bound tay 16 trang" mode="fast">
+      <Booklet binding="perfect" sigPages="16" lastSig="four" sheet="2up" marks="1" edge="12mm"/>
+    </Sequence>
+  </Category>
+  <Category name="Danh thiếp - tem nhãn">
+    <Sequence name="Danh thiếp 90x54 lên SRA3, xoay cho nhiều nhất" mode="fast">
+      <StepRepeat sheet="SRA3" orient="best" allowRotate="1" margin="10mm" gap="4mm" marks="1" alignRows="1"/>
+    </Sequence>
+  </Category>
+  <Category name="Vé - hóa đơn">
+    <Sequence name="Vé đóng cuốn 50 tờ, 10 vé/tờ" mode="fast">
+      <Shuffle group="10" rule="1..10" repeat="advstack" stackA="5" stackB="50"/>
+      <NUp sheet="330x480mm" orient="wide" cols="5" rows="2" margin="10mm" marks="1"/>
+    </Sequence>
+    <Sequence name="Cut stack 2 mặt 2-up" mode="fast">
+      <Booklet binding="cutstack" sheet="2up" marks="1" edge="12mm"/>
+    </Sequence>
+  </Category>
+  <Category name="Tự động theo điều kiện">
+    <Sequence name="Sách tự chọn theo bleed" mode="fast">
+      <Condition>
+        <If test="pages" op="lt" value="4">
+          <Message level="error" text="Tài liệu ít hơn 4 trang, không làm sách được."/>
+        </If>
+        <If test="anyBleed">
+          <Booklet binding="saddle" sheet="SRA3" scale="none" align="spine" marks="1"/>
+        </If>
+        <Otherwise>
+          <DefineBleed mode="nofold" amount="3mm" outside="1" generate="mirror"/>
+          <Booklet binding="saddle" sheet="SRA3" scale="none" align="spine" marks="1"/>
+        </Otherwise>
+      </Condition>
+    </Sequence>
+    <Sequence name="Bìa riêng + ruột 4-up (partials)" mode="fast">
+      <SplitMerge how="list" merge="1">
+        <Piece pages="1 LAST"><NUp sheet="A3" orient="wide" cols="2" rows="1"/></Piece>
+        <Piece pages="2..LAST-1"><NUp sheet="A3" cols="2" rows="2" scale="fit"/></Piece>
+      </SplitMerge>
+    </Sequence>
+  </Category>
+</TDImpose>

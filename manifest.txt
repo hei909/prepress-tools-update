@@ -1,9 +1,12 @@
-version=5.0
-notes=Thêm tool Cắt giấy (chia khổ): nhập khổ giấy lớn và một hoặc nhiều khổ cắt (mm) kèm số lượng, sơ đồ cắt kiểu dao chém hiện ngay khi gõ, tự xoay ngang / dọc cho nhiều con nhất, nhiều khổ trên một tờ tự cân cho ít tờ giấy nhất, 3 phương án để chọn, tính số tờ cần có hao hụt. Nút Tạo trang sơ đồ cắt xuất PDF A4 có đường dao đánh số và thứ tự cắt để đưa thợ cắt. Mở từ panel, mục Cắt giấy · chia khổ (không cần mở PDF).
+version=5.1
+notes=Dàn trang ngay trong Acrobat (TDImpose): Booklet, n-Up, Step & repeat, Đổi khổ trang (như Quite) – xem trước tức thì, dấu cắt chỉnh được cỡ / màu / đặt ngoài bleed, in 2 mặt đối xứng, kết quả mở thành tài liệu mới; giữ hoặc gộp chú thích (comment) khi dàn / đổi khổ. Mở file tự báo chú thích chèn thêm và nội dung cách mép thành phẩm dưới 5 mm (bấm thông báo để khoanh đỏ). Panel thêm Kiểm tra nội dung sát mép (Shift = đổi số mm).
 file=ai/migan.onnx|593eba0b7e04730f1b61c0a3cbca68d97d8d6a7ff5c6a44a7b9d7fcd880fc5ae|29546882|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/shared/migan.onnx
 file=licenses/MIGAN_LICENSE.txt|13348eaaebc0b07b0faf3a92db04e0858737713a917d064b599c87cac05b571f|1082|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/shared/MIGAN_LICENSE.txt
+file=TDImpose/thu_vien_chuoi_thao_tac.xml|2f371fda20b0a41858a516e56ef0d44afa611440e3a5cf0824cd5ea0423641ab|2784|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/shared/thu_vien_chuoi_thao_tac.xml
+file=licenses/TDImpose_thanh_phan.txt|c33b212e31a212971f774bfd7a4270a1c2a08188605ecd3c4a320f259980606f|8284|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/shared/TDImpose_thanh_phan.txt
 file=PrepressBleedService.exe|82e5101f0b5cb53a446b91fed73166ab388ac194035922b6bb98986a7ce0f8c1|11156992|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/4.9/PrepressBleedService.exe
-file=core/PrepressToolsCore_5.0_x64.dll|2037477020336a0e922260491d0b571391128d0d36dc56be2df87a22cd42a5e4|2223104|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/5.0/PrepressToolsCore_5.0_x64.dll
-file=core/PrepressToolsCore_5.0_x86.dll|8ffc097a4d9057c485ba1a094b91326fe9397149bc0912e61b09906f263e7d55|2411022|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/5.0/PrepressToolsCore_5.0_x86.dll
-pointer=core/current_x64.txt|PrepressToolsCore_5.0_x64.dll
-pointer=core/current_x86.txt|PrepressToolsCore_5.0_x86.dll
+file=core/PrepressToolsCore_5.1_x64.dll|460669d142cd45cbc1eccbf6662703f65f819ab8e29c6407873d9e3be5d3d375|2547200|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/5.1/PrepressToolsCore_5.1_x64.dll
+file=core/PrepressToolsCore_5.1_x86.dll|e453223cd5836d0c000c8e988f5c8677815a234a5e4e20129ad4fcd671d5b8fc|2760718|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/5.1/PrepressToolsCore_5.1_x86.dll
+file=TDImpose/TDImpose.exe|1611a064931a04955171deb45f10388ef623499e55677653c952576c034d5a9c|4110336|https://raw.githubusercontent.com/hei909/prepress-tools-update/main/files/5.1/TDImpose.exe
+pointer=core/current_x64.txt|PrepressToolsCore_5.1_x64.dll
+pointer=core/current_x86.txt|PrepressToolsCore_5.1_x86.dll
