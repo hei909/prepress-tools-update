@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="style.css">
+  <script src="core.js"></script>
+  <script src="main.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <img class="logo" src="icons/logo.png">
+    <div class="file">
+      <div class="name" id="docName">Chưa mở file</div>
+      <div class="meta" id="docMeta">Prepress Tools</div>
+    </div>
+    <div class="pill" id="docMode"></div>
+  </div>
+
+  <div class="card">
+    <div class="top"><img class="ico" src="icons/t-bleed.png"><div class="title">Thêm bleed</div></div>
+    <div class="seg" id="mm">
+      <div class="opt" data-v="1.5">1,5</div>
+      <div class="opt" data-v="2">2</div>
+      <div class="opt" data-v="3">3</div>
+      <div class="opt last" data-v="5">5</div>
+    </div>
+    <div class="tog" data-key="guides"><img class="mini"><div class="tt">Guide mép xén</div></div>
+    <div class="btn orange" id="bleed">Thêm bleed</div>
+    <div class="res" id="resBleed"></div>
+  </div>
+
+  <div class="card">
+    <div class="top"><img class="ico" src="icons/t-prep.png"><div class="title">Chuẩn file in</div>
+      <input id="dpi" type="number"><div class="unit">dpi</div></div>
+    <div class="seg" id="sizeMode">
+      <div class="opt" data-v="print">Giữ khổ in</div>
+      <div class="opt last" data-v="pixel">Giữ pixel</div>
+    </div>
+    <div class="pair">
+      <div class="tog half" data-key="cmyk"><img class="mini"><div class="tt">CMYK</div></div>
+      <div class="tog half last" data-key="merge"><img class="mini"><div class="tt">Gộp layer</div></div>
+    </div>
+    <div class="btn" id="run">Chuẩn file in</div>
+    <div class="res" id="resRun"></div>
+  </div>
+
+  <div class="tog" data-key="copy"><img class="mini"><div class="tt">Làm trên bản sao</div></div>
+  <div class="ver" id="ver"></div>
+</div>
+</body>
+</html>
