@@ -1,0 +1,19 @@
+# ============================================================
+#  QUAN LY MAY - Prepress Tools  (chi chu sua file nay)
+#  May tu doc file nay moi lan mo Acrobat (lam moi moi ~10 phut).
+#  Moi dong:  <chon-may>: <chi-thi>
+#    <chon-may>  *           = moi may
+#                TEN-MAY     = rieng may do (vd DESKTOP-UT7DLIV)
+#                @ma         = theo ma may (xem trong Gioi thieu Prepress Tools)
+#    <chi-thi>   khoa=a,b,c  = khoa cac cong cu
+#                mo=a,b      = mo lai (go khoa tu dong cua dong *)
+#                tat=1       = tam ngung ca may
+#    Ten cong cu: booklet, dantrang, sticker, k8, bleed, imgadj, outline, merge, cat
+#  Dong rieng tung may se de len dong *.
+#  Vi du:
+#    *: khoa=booklet
+#    DESKTOP-UT7DLIV: mo=booklet
+#    MAYCU: tat=1
+# ============================================================
+
+*: khoa=booklet
