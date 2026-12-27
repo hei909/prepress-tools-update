@@ -1,0 +1,738 @@
+const { entrypoints } = require("uxp");
+const psd = require("photoshop");
+const DEFAULTS = { dpi: 300, sizeMode: "print", cmyk: true, merge: true, copy: true, mm: 3, inset: 0.7, guides: true,
+  ratio: "keep", unit: "mm", unitD: "in", rs: true, m: "auto", scale: 2, model: "nhanh", tab: "bleed" };
+const KEY = "prepresstools.chuan", KEY_ACT = "prepresstools.action", KEY_LIB = "prepresstools.lib";   // KEY_ACT: danh sach action cua ban 0.8 tro ve truoc
+const $ = (id) => document.getElementById(id);
+const all = (q) => Array.from(document.querySelectorAll(q));
+
+function read(key, base) {
+  try { return Object.assign({}, base, JSON.parse(localStorage.getItem(key) || "{}")); }
+  catch (e) { return Object.assign({}, base); }
+}
+const load = () => read(KEY, DEFAULTS);
+function save(change) {
+  const o = Object.assign(load(), change);
+  try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+  fill(o);
+}
+
+const onoff = (el, cls, on) => { el.className = el.className.split(" ").filter((c) => c && c !== cls).join(" ") + (on ? " " + cls : ""); };
+const seg = (id, v) => all(`#${id} .opt`).forEach((x) => onoff(x, "on", x.getAttribute("data-v") === String(v)));
+const text = (id, t) => { $(id).textContent = t; };
+const btnText = (id, t) => { $(id).querySelector(".bl").textContent = t; };
+const { num, num2, toCm, size2 } = PTCore;
+const px = (w, h) => [w, h].map((n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ".")).join(" × ") + " px";
+
+function fill(o) {
+  ["mm", "inset", "sizeMode", "scale", "model"].forEach((k) => seg(k, o[k]));
+  all("[data-key]").forEach((t) => onoff(t, "on", !!o[t.getAttribute("data-key")]));
+  all("[data-card]").forEach((c) => onoff(c, "hide", !!batch || c.getAttribute("data-card") !== o.tab));
+  onoff($("main"), "fixed", o.tab === "act" && !batch);   // bang Lap lai: danh sach cuon rieng, hang nut luon o duoi
+  onoff($("head"), "hide", !!batch); $("batch").className = `card k-${o.tab}${batch ? "" : " hide"}`;
+  all(".tab").forEach((t) => {
+    const k = t.getAttribute("data-tab"), on = k === o.tab;
+    onoff(t, "on", on); t.querySelector("img").setAttribute("src", `icons/n-${k}${on ? "-on" : ""}.png`);
+  });
+  $("prog").className = `prog p-${o.tab}`;
+  if (document.activeElement !== $("dpi")) $("dpi").value = String(o.dpi);
+  show(o);
+}
+function label(o) {
+  const t = plan(o);
+  btnText("bleed", `Thêm bleed ${num(o.mm)} mm`);
+  btnText("run", "Chuẩn file in");
+  btnText("resize", !t || t.same ? "Đổi kích thước" : Math.abs(t.w - cur.w) <= 1 && Math.abs(t.h - cur.h) <= 1 && how.by === "dpi" ? `Đổi sang ${num2(t.dpi)} dpi` : `Đổi sang ${size2(t.cw, t.ch)}`);
+  btnText("ai", `Làm nét ${o.scale}x`);
+  labelActs();
+  const n = files.length;
+  all(".many").forEach((b) => { onoff(b, "off", n < 1 || (b.id === "playAll" && !chosen().length)); const c = b.querySelector(".cnt"); if (c) c.textContent = n ? `${n} file` : ""; });
+}
+
+// ---- Thong so cua file dang mo, theo tung cong cu ----
+let cur = null, pic = null, files = [];   // pic: { id, url } hinh thu nho; files: moi file dang mo
+function show(o) {
+  let b = null;
+  try { b = PTCore.bleedSize(Number(o.mm)); } catch (e) {}
+  text("szFrom", b ? b.from : "–");
+  text("szTo", b ? b.to : "–");
+  text("szCap", b && b.done ? `Đã bleed ${num(b.mm)} mm` : "Sau bleed");
+  text("szIn", `${num(o.inset)} mm`);
+
+  text("aiFrom", cur ? px(cur.w, cur.h) : "–");
+  text("aiTo", cur ? px(cur.w * o.scale, cur.h * o.scale) : "–");
+  text("aiDpi", cur ? `${num(cur.dpi)} → ${num(cur.dpi * o.scale)} dpi` : "–");
+
+  const c = check(o, b);
+  [["Dpi", c.dpi], ["Mode", c.mode], ["Layer", c.layer], ["Bleed", c.bleed]].forEach(([k, v]) => { $("st" + k).setAttribute("src", `icons/ck-${v[0]}.png`); text("ck" + k, v[1]); });
+
+  drawBleed(o, b); showSize(o);
+  if (!busy) label(o);
+  idle(o, b, c);
+}
+// Soi file: ok | warn | none (khong biet) va dong chu di kem
+function check(o, b) {
+  const no = ["none", "–"];
+  if (!cur) return { dpi: no, mode: no, layer: no, bleed: no, n: 0 };
+  const r = {
+    dpi: [cur.dpi >= Number(o.dpi) - 0.5 ? "ok" : "warn", `Đang ${num(cur.dpi)} dpi`],
+    mode: [/^(CMYK|Xám|Bitmap)/.test(cur.mode) ? "ok" : "warn", `Đang ${cur.mode.replace(/ \(.*/, "")}`],
+    layer: [cur.layers > 1 ? "warn" : "ok", cur.layers > 1 ? `Đang có ${cur.layers} layer` : "1 layer"],
+    bleed: b && b.done ? ["ok", `Đã thêm ${num(b.mm)} mm`] : ["none", "Chưa thêm trong bảng này"]
+  };
+  r.n = [r.dpi, r.mode, r.layer].filter((x) => x[0] === "warn").length;
+  return r;
+}
+
+// ---- Hinh minh hoa ----
+const HEP = 300, ART_H = 142;
+const artW = () => ($("app").className.includes("hep") ? 88 : 122);
+function put(box, x, y, w, h, css, src) {
+  const q = document.createElement(src ? "img" : "div"); q.className = "q";
+  Object.assign(q.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` }, css);
+  if (src) q.setAttribute("src", src);
+  box.appendChild(q);
+}
+const page = (box, x, y, w, h) => (pic && cur && pic.id === cur.id && pic.url ? put(box, x, y, w, h, {}, pic.url) : put(box, x, y, w, h, { backgroundColor: cur ? "#6a6a6a" : "#3a3a3a" }));
+
+function drawBleed(o, b) {
+  const box = $("artBleed"), W = artW(); clear(box);
+  const mm = b ? b.mm : Number(o.mm), band = mm <= 1.5 ? 5 : mm <= 2 ? 7 : mm <= 3 ? 9 : 12, hep = W < 100, room = band + (hep ? 8 : 11);
+  const dw = b ? b.w : 3, dh = b ? b.h : 4, s = Math.min((W - 2 * room) / dw, (ART_H - 2 * room) / dh);
+  const w = Math.max(8, Math.round(dw * s)), h = Math.max(8, Math.round(dh * s)), x = Math.round((W - w) / 2), y = Math.round((ART_H - h) / 2);
+  page(box, x - band, y - band, w + 2 * band, h + 2 * band);
+  const tint = { backgroundColor: "rgba(242, 153, 74, 0.6)" };
+  put(box, x - band, y - band, w + 2 * band, band, tint); put(box, x - band, y + h, w + 2 * band, band, tint);
+  put(box, x - band, y, band, h, tint); put(box, x + w, y, band, h, tint);
+  if (!(b && b.done)) page(box, x, y, w, h);
+  put(box, x, y, w, h, { border: "1px solid #ffffff" });
+  const e = o.inset <= 0.3 ? 3 : o.inset <= 0.6 ? 4 : 5;
+  if (w > 4 * e && h > 4 * e) put(box, x + e, y + e, w - 2 * e, h - 2 * e, { border: "1px dashed rgba(255, 255, 255, 0.75)" });
+  const m = { backgroundColor: "#cfcfcf" }, g = band + 2, l = hep ? 5 : 7;
+  [x, x + w - 1].forEach((a) => { put(box, a, y - g - l, 1, l, m); put(box, a, y + h + g, 1, l, m); });
+  [y, y + h - 1].forEach((a) => { put(box, x - g - l, a, l, 1, m); put(box, x + w + g, a, l, 1, m); });
+}
+
+// ---- Doi kho, lam theo hop Image Size cua Photoshop ----
+const UNITS = { mm: ["mm", 25.4], cm: ["cm", 2.54], in: ["inch", 1], px: ["pixel", 0], pct: ["%", 0] };
+const UNITS_D = { in: ["dpi", 1, "pixel/inch"], cm: ["px/cm", 2.54, "pixel/cm"] };
+const PAPER = { A6: [10.5, 14.8], A5: [14.8, 21], A4: [21, 29.7], A3: [29.7, 42], A2: [42, 59.4], A1: [59.4, 84.1], A0: [84.1, 118.9] };
+const PCT = [50, 75, 150, 200];
+const RS = { auto: ["Automatic", ""], details: ["Preserve Details", "phóng to"], details2: ["Preserve Details 2.0", "phóng to"], smoother: ["Bicubic Smoother", "phóng to"],
+  sharper: ["Bicubic Sharper", "thu nhỏ"], bicubic: ["Bicubic", "chuyển màu mịn"], nearest: ["Nearest Neighbor", "giữ cạnh cứng"], bilinear: ["Bilinear", ""] };
+// how: cach dang doi. by nhu sizePlan, null la chua doi gi. w, h: cm, hoac % khi by = "pct". dpi: null la giu nguyen.
+let how = { by: null, w: 0, h: 0, dpi: null, preset: "goc" };
+const val = (id) => { const t = String($(id).value).replace(",", ".").replace(/[^\d.]/g, ""); return t ? Number(t) : NaN; };
+const sizeArgs = (o) => ({ by: how.by || "dpi", w: how.w, h: how.h, dpi: how.dpi || null, rs: o.rs, m: o.m });
+function plan(o) {
+  if (!cur) return null;
+  try { return PTCore.sizePlan({ width: cur.w, height: cur.h, resolution: cur.dpi }, sizeArgs(o)); } catch (e) { return null; }
+}
+const unitOf = (o) => (o.rs || UNITS[o.unit][1] ? o.unit : "mm");   // khong resample thi khong co pixel, %
+const locked = (o) => o.ratio === "keep" || !o.rs;
+const inUnit = (u, p, side) => {
+  const c = side === "w" ? p.cw : p.ch, k = toCm(side === "w" ? cur.w : cur.h, cur.dpi);
+  return u === "px" ? String(side === "w" ? p.w : p.h) : num2(u === "pct" ? (c / k) * 100 : (c / 2.54) * UNITS[u][1]);
+};
+// Ghi lai cac o nhap theo kho moi, tru o dang go
+function writeSize(o, skip) {
+  const p = plan(o), u = unitOf(o);
+  if (!cur) { ["rw", "rh", "rd"].forEach((id) => { $(id).value = ""; }); return; }
+  if (!p) return;
+  if (skip !== "rw") $("rw").value = inUnit(u, p, "w");
+  if (skip !== "rh") $("rh").value = inUnit(u, p, "h");
+  if (skip !== "rd") $("rd").value = num2(p.dpi / UNITS_D[o.unitD][1]);
+}
+function fillSize() { how = { by: null, w: 0, h: 0, dpi: null, preset: "goc" }; writeSize(load()); }
+function typed(id) {
+  if (!cur) return;
+  const o = load(), v = val(id), u = unitOf(o);
+  if (id === "rd") {
+    how.dpi = v > 0 ? v * UNITS_D[o.unitD][1] : 0.1;
+    if (!o.rs) Object.assign(how, { by: "dpi", preset: null });
+  } else {
+    // doi so vua go ra cm (hoac %)
+    const dpi = o.rs && how.dpi ? how.dpi : cur.dpi, conv = (x) => (u === "pct" ? x : u === "px" ? (x / dpi) * 2.54 : (x / UNITS[u][1]) * 2.54);
+    const w = conv(val("rw")), h = conv(val("rh"));
+    how.preset = null;
+    if (!o.rs) how.dpi = null;
+    if (u === "pct") Object.assign(how, { by: "pct", w: locked(o) ? conv(v) : w, h: locked(o) ? conv(v) : h });
+    else Object.assign(how, { by: locked(o) ? id[1] : "both", w: w || 0, h: h || 0 });
+  }
+  said = null; writeSize(o, id); show(o);
+}
+function preset(k) {
+  const o = load();
+  if (!cur || busy) return;
+  if (k === "goc") return fillSize(), show(o);
+  how.preset = k; if (!o.rs) how.dpi = null;
+  if (PAPER[k]) {
+    const [a, b] = PAPER[k], wide = cur.w > cur.h;
+    Object.assign(how, { by: locked(o) ? "fit" : "both", w: wide ? b : a, h: wide ? a : b });
+  } else Object.assign(how, { by: "pct", w: Number(k), h: Number(k) });
+  writeSize(o); show(o);
+}
+function setLock(on) {
+  save({ ratio: on ? "keep" : "free" });
+  if (on && how.by === "both") { how.by = "w"; how.preset = null; }
+  if (on && how.by === "pct") how.h = how.w;
+  const o = load(); writeSize(o); show(o);
+}
+function setResample(on) {
+  const o = load();
+  if (!on && !UNITS[o.unit][1]) save({ rs: on, unit: "mm" }); else save({ rs: on });
+  fillSize(); show(load());
+}
+
+// Hop chon tu ve: bam vao thi danh sach mo ngay ben duoi, day phan con lai xuong (o nhap cua Photoshop luon noi len tren nen khong che duoc)
+const DROPS = {
+  Fit: { boxes: ["ddFit"], items: () => [["goc", "Khổ gốc", ""], ...PCT.map((p) => [String(p), `${p}%`, ""]), ...Object.keys(PAPER).map((k) => [k, k, PAPER[k].map((n) => num(n)).join(" × ") + " cm"])],
+    get: () => how.preset, text: () => (!how.preset ? "Tùy chỉnh" : how.preset === "goc" ? "Khổ gốc" : PAPER[how.preset] ? how.preset : `${how.preset}%`), set: preset },
+  Unit: { boxes: ["ddUw", "ddUh"], items: (o) => Object.keys(UNITS).filter((k) => o.rs || UNITS[k][1]).map((k) => [k, UNITS[k][0], ""]),
+    get: unitOf, text: (o) => UNITS[unitOf(o)][0], set: (k) => { save({ unit: k }); writeSize(load()); } },
+  Res: { boxes: ["ddUd"], items: () => Object.keys(UNITS_D).map((k) => [k, UNITS_D[k][2], ""]), get: (o) => o.unitD, text: (o) => UNITS_D[o.unitD][0], set: (k) => { save({ unitD: k }); writeSize(load()); } },
+  M: { boxes: ["ddM"], items: () => Object.keys(RS).map((k) => [k, RS[k][0], RS[k][1]]), get: (o) => o.m, text: (o) => (o.rs ? RS[o.m][0] : "Giữ nguyên pixel"), set: (k) => save({ m: k }) }
+};
+let opened = null;
+function openDrop(k) {
+  opened = k && k !== opened && !(k === "M" && !load().rs) && !busy ? k : null;
+  const o = load();
+  Object.keys(DROPS).forEach((n) => {
+    const d = DROPS[n], list = $("dl" + n), on = n === opened;
+    clear(list); onoff(list, "hide", !on); d.boxes.forEach((b) => onoff($(b), "open", on));
+    if (on) d.items(o).forEach(([v, a, b]) => {
+      const i = el("di" + (v === d.get(o) ? " on" : "")); i.appendChild(el("a", a)); if (b) i.appendChild(el("b", b));
+      i.addEventListener("click", () => { say(); openDrop(null); d.set(v); });
+      list.appendChild(i);
+    });
+  });
+}
+const mb = (n) => { const v = n / 1048576; return v >= 1024 ? `${num2(v / 1024)} GB` : `${num(v)} MB`; };
+
+function showSize(o) {
+  const p = plan(o), pc = (f) => String(Math.round(f * 100)), moved = p && !p.same;
+  const w0 = cur ? toCm(cur.w, cur.dpi) : 3, h0 = cur ? toCm(cur.h, cur.dpi) : 4, w1 = p ? p.cw : w0, h1 = p ? p.ch : h0, fw = w1 / w0, fh = h1 / h0;
+  text("rsFrom", cur ? size2(w0, h0) : "–");
+  text("rsTo", p ? size2(w1, h1) : "–");
+  text("rsPct", !p ? "–" : Math.abs(fw - fh) < 0.01 ? `${pc(fw)}%` : `${pc(fw)} × ${pc(fh)}%`);
+  const m0 = cur ? mb(cur.w * cur.h * cur.bpp) : "", m1 = p ? mb(p.w * p.h * cur.bpp) : "";
+  text("rsMb", !cur ? "–" : moved && m1 !== m0 ? `${m0} → ${m1}` : m0);
+  text("rsPx", !cur ? "–" : px(p ? p.w : cur.w, p ? p.h : cur.h));
+  Object.keys(DROPS).forEach((n) => DROPS[n].boxes.forEach((b) => { $(b).querySelector(".dt").textContent = DROPS[n].text(o); }));
+  onoff($("ddM"), "no", !o.rs); onoff($("rsOn"), "on", !!o.rs);
+  const lock = locked(o); onoff($("chain"), "off", !lock); onoff($("chain"), "no", !o.rs); $("lk").setAttribute("src", `icons/${lock ? "link" : "link-off"}.png`);
+
+  const box = $("artSize"), W = artW(); clear(box);
+  const s = Math.min((W - 26) / Math.max(w0, w1), (ART_H - 30) / Math.max(h0, h1)), d = (v) => Math.max(4, Math.round(v * s));
+  const x = Math.round((W - Math.max(d(w0), d(w1))) / 2), y = Math.round((ART_H + Math.max(d(h0), d(h1))) / 2);
+  page(box, x, y - d(h1), d(w1), d(h1));
+  put(box, x, y - d(h1), d(w1), d(h1), { border: `1px solid ${cur ? "#62c493" : "#555555"}` });
+  if (moved) put(box, x, y - d(h0), d(w0), d(h0), { border: "1px dashed #c8c8c8" });
+}
+
+let shot = 0, shotAt = 0;
+async function takePic() {
+  const n = ++shot, id = cur && cur.id; shotAt = Date.now();
+  if (!id) { pic = null; return; }
+  const url = await PTCore.thumb(320);
+  if (n !== shot || !cur || cur.id !== id) return;
+  if (url) pic = { id, url }; else if (pic && pic.id !== id) pic = null;
+  const o = load(); let b = null; try { b = PTCore.bleedSize(Number(o.mm)); } catch (e) {}
+  drawBleed(o, b); showSize(o);
+}
+
+function refresh() {
+  let d = null;
+  try { d = PTCore.info(); } catch (e) {}
+  try { files = PTCore.docs(); } catch (e) { files = []; }
+  const nat = PTCore.nativeActs(); if (JSON.stringify(nat) !== JSON.stringify(native)) { native = nat; drawTree(); }
+  const changed = !d || !cur || ["id", "w", "h", "dpi", "mode", "layers"].some((k) => d[k] !== cur[k]);
+  const resized = !d || !cur || ["id", "w", "h", "dpi"].some((k) => d[k] !== cur[k]);
+  cur = d;
+  text("docName", d ? d.name : "Chưa mở file");
+  text("docMeta", d ? `${d.size.replace(" x ", " × ")}  ·  ${num(d.dpi)} dpi` : "Mở một file để bắt đầu");
+  seg("colour", d ? d.mode.replace(/ \(.*/, "") : "");
+  ["undo", "redo"].forEach((k) => onoff($(k), "dim", !d));
+  if (resized) { openDrop(null); fillSize(); }
+  show(load());
+  if (batch && !busy) drawBatch();
+  if (!busy && (changed || Date.now() - shotAt > 3000)) takePic();
+}
+let timer = null;
+function refreshSoon() { clearTimeout(timer); timer = setTimeout(refresh, 150); }
+
+const dpiVal = () => Number(String($("dpi").value).replace(",", "."));
+
+// ---- Dong trang thai o cuoi bang ----
+let said = null;   // { icon, text } ket qua vua chay, giu lai toi khi doi cong cu hoac doi lua chon
+function state(icon, t) {
+  $("dot").className = `dot ${icon}`; text("msg", t);
+  const m = /(\d{1,3})\s*%/.exec(t);
+  $("pb").style.width = icon === "wait" && m ? `${Math.min(100, Number(m[1]))}%` : "0";
+}
+function say(icon, t) { said = t ? { icon, text: t } : null; if (said) state(icon, t); }
+function idle(o, b, c) {
+  if (said) return state(said.icon, said.text);
+  if (rec) return state("bad", `Đang ghi vào ${rec.act.n}. Làm xong bấm nút dừng.`);
+  if (batch) return state("", "Bấm vào file để chọn, bỏ chọn.");
+  if (!cur) return state("", "Chưa mở file");
+  const t = plan(o);
+  if (o.tab === "bleed" && cur.dpi < 200) return state("warn", `Ảnh chỉ ${num(cur.dpi)} dpi, in có thể không nét.`);
+  if (o.tab === "size") {
+    if (!t) return state("warn", "Số nhập chưa hợp lệ.");
+    if (t.up > 1.3) return state("warn", "Phóng to nhiều, nên làm nét trước.");
+    if (Math.abs(t.w / cur.w - t.h / cur.h) > 0.01) return state("warn", "Hai cạnh đổi khác tỷ lệ, hình sẽ méo.");
+    if (!t.same && t.dpi < 199.5) return state("warn", `Chỉ còn ${num(t.dpi)} dpi, in có thể không nét.`);
+  }
+  if (o.tab === "ai") return cur.dpi < 299.5 ? state("warn", "Ảnh dưới 300 dpi, nên làm nét.") : state("ok", "Ảnh đã đủ 300 dpi.");
+  if (o.tab === "prep") return c.n ? state("warn", `${c.n} mục cần sửa`) : state("ok", "File đã chuẩn");
+  state("ok", "Sẵn sàng");
+}
+function errText(e) {
+  if (e && e.number === 9) return "Photoshop đang bận hoặc đang mở hộp thoại. Đóng lại rồi thử.";
+  return String((e && e.message) || e);
+}
+
+// ---- Cac buoc vua lam ----
+let chain = { docs: [], steps: [], redo: [] };
+function remember(step, r) {
+  const s = Object.assign({}, step, { hist: PTCore.histId() });
+  if (!chain.docs.includes(r.srcId)) chain = { docs: [r.srcId], steps: [], redo: [] };
+  if (!chain.docs.includes(r.docId)) chain.docs.push(r.docId);
+  chain.steps.push(s); chain.redo = [];
+  drawSteps();
+}
+// Nho viec vua lam xong tren tung file, de hang loat khong chon san file do nua. Undo roi thi hist khac nen tu het hieu luc.
+const madeOn = new Map();   // id file -> { key, args, hist }
+const keyOf = (steps) => JSON.stringify(plain(steps));
+function mark(steps, id) { const d = PTCore.docs().find((x) => x.id === id); if (d) madeOn.set(id, { key: keyOf(steps), args: steps[steps.length - 1], hist: d.hist }); }
+const madeStep = (d) => { const m = madeOn.get(d.id); return m && m.hist === d.hist ? m : null; };
+const plain = (steps) => steps.map((s) => ({ fn: s.fn, args: s.args }));
+function el(cls, text) { const d = document.createElement("div"); d.className = cls; if (text != null) d.textContent = text; return d; }
+function hit(icon, fn) { const h = el("hit"), i = document.createElement("img"); i.setAttribute("src", `icons/${icon}.png`); h.appendChild(i); h.addEventListener("click", fn); return h; }
+function clear(box) { while (box.firstChild) box.removeChild(box.firstChild); }
+
+const drawSteps = () => drawTree();
+
+// ---- Bang Lap lai, lam theo bang Actions cua Photoshop ----
+// lib.sets[].acts[].st[] la buoc { fn, args, on }. sel tro toi muc dang chon:
+//   { s, a, t } trong lib;  { h: 1, t } cac buoc vua lam;  { p: "ten thu muc", a: "ten action" } action cua Photoshop
+let lib = { sets: [] }, sel = null, rec = null, native = [], shut = { h: true, p: true, line: {} }, naming = null, delAt = 0, runAt = null;
+const FILE = "actions.json";
+const store = () => { try { return require("uxp").storage.localFileSystem; } catch (e) { return null; } };
+async function loadLib() {
+  let got = null;
+  try { got = JSON.parse(String(await (await (await store().getDataFolder()).getEntry(FILE)).read())); } catch (e) {}
+  if (!got) try { got = JSON.parse(localStorage.getItem(KEY_LIB) || "null"); } catch (e) {}
+  if (!got || !Array.isArray(got.sets)) {   // ban cu chi co mot danh sach action phang
+    const old = read(KEY_ACT, { list: [] }).list;
+    got = { sets: Array.isArray(old) && old.length ? [{ n: "Đã lưu", open: true, acts: old.map((x) => ({ n: x.name, st: x.steps.map((q) => ({ fn: q.fn, args: q.args, on: true })) })) }] : [] };
+  }
+  lib = got; drawTree();
+}
+let saving = null;
+function saveLib() {
+  clearTimeout(saving);
+  saving = setTimeout(async () => {
+    const t = JSON.stringify(lib);
+    try { localStorage.setItem(KEY_LIB, t); } catch (e) {}   // ban thu hai, phong khi file hong
+    try { const f = await (await store().getDataFolder()).createFile(FILE, { overwrite: true }); await f.write(t); } catch (e) {}
+  }, 300);
+}
+const act = (p) => (p && p.s !== undefined && lib.sets[p.s] && lib.sets[p.s].acts[p.a]) || null;
+const same = (p, q) => !!p && !!q && ["s", "a", "t", "h", "p"].every((k) => p[k] === q[k]);
+const live = (st) => st.filter((x) => x.on !== false);
+// Cac buoc se chay theo muc dang chon: ca thu muc, ca action, hoac tu buoc dang chon tro di, y nhu Photoshop
+function chosen(p) {
+  p = p || sel; if (!p) return plain(chain.steps);
+  if (p.h) return plain(p.t === undefined ? chain.steps : chain.steps.slice(p.t));
+  if (p.p !== undefined) { const g = native.find((x) => x.n === p.p); return !g ? [] : (p.a === undefined ? g.acts : [p.a]).map((n) => ({ fn: "psAction", args: { set: g.n, name: n } })); }
+  const g = lib.sets[p.s]; if (!g) return [];
+  if (p.a === undefined) return plain([].concat(...g.acts.map((x) => live(x.st))));
+  const x = g.acts[p.a]; if (!x) return [];
+  return plain(live(p.t === undefined ? x.st : x.st.slice(p.t)));
+}
+function chosenName(p) {
+  p = p || sel; if (!p || p.h) return "các bước vừa làm"; if (p.p !== undefined) return p.a === undefined ? p.p : p.a;
+  const x = act(p); return x ? (p.t === undefined ? x.n : `${x.n}, từ bước ${p.t + 1}`) : lib.sets[p.s] ? lib.sets[p.s].n : "";
+}
+function labelActs() {
+  const n = chosen().length;
+  btnText("play1", rec ? "Đang ghi..." : n ? `Chạy ${short(chosenName())}` : "Chọn action để chạy");
+  onoff($("play1"), "off", !n || !!rec); onoff($("aPlay"), "off", !n || !!rec); onoff($("aStop"), "off", !rec && !busy);
+  onoff($("aDel"), "off", !sel || sel.p !== undefined || (sel.h && !chain.steps.length)); onoff($("aRec"), "live", !!rec); $("aRecI").setAttribute("src", `icons/a-rec${rec ? "-on" : ""}.png`);
+}
+
+function drawTree() {
+  const box = $("tree"), top = box.scrollTop, typed = typing && !typing.over ? typing.box.value : null;
+  if (typing && !typing.over && typing.left) { typing.put(); naming = null; }   // da bam ra ngoai o ten: lay ten vua go
+  if (typing) { typing.over = true; typing = null; }
+  clear(box); let look = null;
+  // o tick: "on" het, "part" mot phan (Photoshop to do), "" tat
+  const img = (n, cls) => { const i = document.createElement("img"); i.setAttribute("src", `icons/${n}.png`); if (cls) i.className = cls; return i; };
+  const row = (p, o) => {
+    const r = el("ar" + (same(p, sel) ? " sel" : "") + (o.dead ? " dead" : "") + (same(p, runAt) ? " run" : "")), c = el("ac"), d = el("ac"), v = el("av");
+    if (o.tick) { c.appendChild(img(o.tick === "part" ? "tick-p" : "tick-w")); } if (o.onTick) c.addEventListener("click", (e) => { e.stopPropagation(); if (!busy) { o.onTick(); saveLib(); drawTree(); } });
+    if (o.dlg !== undefined) { d.appendChild(el("dg" + (o.dlg ? " on" : ""))); d.setAttribute("title", "Hiện hộp thoại khi chạy tới đây"); d.addEventListener("click", (e) => { e.stopPropagation(); if (!busy) { o.onDlg(); saveLib(); drawTree(); } }); }
+    v.style.marginLeft = `${(o.lv || 0) * 11}px`;
+    if (o.open !== undefined) { v.appendChild(img(o.open ? "down" : "right")); v.addEventListener("click", (e) => { e.stopPropagation(); o.onOpen(); drawTree(); }); }
+    if (p.s !== undefined) { r.appendChild(c); r.appendChild(d); } else r.appendChild(el("a0"));   // chi action cua bang nay moi co hai cot tick
+    r.appendChild(v); if (o.icon) r.appendChild(img(o.icon, "af"));
+    if (naming && same(p, naming)) {
+      const w = el("in"), i = document.createElement("input"); i.setAttribute("type", "text"); i.value = typed === null ? o.name : typed; w.appendChild(i); r.appendChild(w);
+      const me = { box: i, over: false, left: false, put: () => { const t = String(i.value || "").trim(); if (t) { o.onName(t); saveLib(); } } }; typing = me;
+      const ok = () => { if (me.over) return; me.over = true; typing = null; naming = null; me.put(); drawTree(); };
+      onKey(i, ok); i.addEventListener("blur", () => { me.left = true; setTimeout(ok, 200); }); i.addEventListener("click", (e) => e.stopPropagation()); setTimeout(() => { try { i.focus(); i.select && i.select(); } catch (e) {} }, 30);
+    } else { r.appendChild(el("an", o.name)); r.setAttribute("title", o.onName ? `${o.name} (bấm hai lần để đổi tên)` : o.name); }
+    if (o.more) r.appendChild(el("am", o.more)); (o.mini || []).forEach(([t, tip, fn]) => { const m = el("mini", t); m.setAttribute("title", tip); m.addEventListener("click", (e) => { e.stopPropagation(); if (!busy) fn(); }); r.appendChild(m); });
+    r.addEventListener("click", () => {
+      const now = Date.now(), again = same(p, lastClick.p) && now - lastClick.at < 450;
+      if (busy || now - dropAt < 250) return;
+      lastClick = again ? {} : { p, at: now }; sel = p; if (again && o.onName) naming = p;
+      say(); drawTree(); show(load());
+    });
+    if (p.s !== undefined && !naming) {
+      r.addEventListener("mousedown", () => { drag = { p, on: false }; });
+      r.addEventListener("mousemove", () => { if (!drag || busy || rec || same(p, drag.p)) return; drag.on = true; all(".ar").forEach((q) => onoff(q, "drop", q === r && !!landing(drag.p, p))); });
+      r.addEventListener("mouseup", () => { const g = drag; drag = null; if (g && g.on && !busy && !rec) { dropAt = Date.now(); const to = landing(g.p, p); if (to) moveItem(g.p, to); else drawTree(); } });
+    }
+    box.appendChild(r); if (same(p, runAt) || (rec && same(p, sel)) || same(p, naming)) look = r;
+  };
+  const lines = (s, key) => { if (shut.line[key]) PTCore.cmdLines(s).forEach((t) => box.appendChild(el(key[0] === "h" ? "al near" : "al", t))); };
+  const flipLine = (key) => { shut.line[key] = !shut.line[key]; };
+
+  const n = chain.steps.length;
+  row({ h: 1 }, { name: "Vừa làm", open: n ? !shut.h : undefined, onOpen: () => { shut.h = !shut.h; }, icon: "n-act", more: n ? "" : "trống",
+    mini: n ? [["Lưu", "Lưu thành action", keepChain], ["Xóa hết", "Xóa danh sách này, không đổi gì trên file", clearChain]] : [] });
+  if (!shut.h) chain.steps.forEach((s, i) => { row({ h: 1, t: i }, { name: PTCore.stepLabel(s), lv: 1, open: !!shut.line["h" + i], onOpen: () => flipLine("h" + i) }); lines(s, "h" + i); });
+  box.appendChild(el("asep"));
+
+  lib.sets.forEach((g, s) => {
+    const mark3 = (arr) => { const k = live(arr).length; return !arr.length || k === arr.length ? "on" : k ? "part" : ""; }, every = [].concat(...g.acts.map((x) => x.st)), flipAll = (arr) => { const on = mark3(arr) !== "on"; arr.forEach((q) => { q.on = on; }); };
+    row({ s }, { name: g.n, icon: "set", tick: mark3(every), onTick: () => flipAll(every), open: g.open !== false, onOpen: () => { g.open = g.open === false; saveLib(); }, onName: (t) => { g.n = t; } });
+    if (g.open === false) return;
+    g.acts.forEach((x, k) => {
+      row({ s, a: k }, { name: x.n, lv: 1, tick: mark3(x.st), onTick: () => flipAll(x.st), open: !!x.open, onOpen: () => { x.open = !x.open; saveLib(); }, onName: (t) => { x.n = t; }, more: x.open ? "" : `${x.st.length} bước` });
+      if (!x.open) return;
+      x.st.forEach((q, t) => {
+        const key = `${s}.${k}.${t}`;
+        row({ s, a: k, t }, { name: PTCore.stepLabel(q), lv: 2, dead: q.on === false, tick: q.on === false ? "" : "on", onTick: () => { q.on = q.on === false; }, open: !!shut.line[key], onOpen: () => flipLine(key),
+          dlg: q.fn === "ps" ? !!q.args.dlg : undefined, onDlg: () => { q.args.dlg = !q.args.dlg; } });
+        lines(q, key);
+      });
+    });
+  });
+  if (!lib.sets.length) box.appendChild(el("ah", "Bấm nút dấu cộng ở dưới để tạo action và ghi. Làm gì trong Photoshop hay trong bảng này cũng được ghi lại."));
+  if (native.length) {
+    box.appendChild(el("asep"));
+    row({ p: "", a: "*" }, { name: "Action của Photoshop", open: !shut.p, onOpen: () => { shut.p = !shut.p; }, more: `${native.reduce((q, g) => q + g.acts.length, 0)}` });
+    if (!shut.p) native.forEach((g) => {
+      const key = "p" + g.n;
+      row({ p: g.n }, { name: g.n, icon: "set", lv: 1, open: !!shut.line[key], onOpen: () => flipLine(key) });
+      if (shut.line[key]) g.acts.forEach((t) => row({ p: g.n, a: t }, { name: t, lv: 3 }));
+    });
+  }
+  label(load());
+  let y = top; if (look) { const a = look.offsetTop - box.offsetTop, h = box.clientHeight; if (a < y) y = a - 4; else if (a + 28 > y + h) y = a + 28 - h; }
+  box.scrollTop = Math.max(0, y);
+}
+let lastClick = {}, drag = null, dropAt = 0, typing = null;   // typing: o dang go ten { box, over }
+// Keo tha: buoc vao buoc khac hay vao action, action vao action khac hay vao thu muc, thu muc vao thu muc
+function landing(f, t) {
+  if (f.t !== undefined) return t.a === undefined ? null : { s: t.s, a: t.a, t: t.t === undefined ? act(t).st.length : t.t };
+  if (f.a !== undefined) return t.t !== undefined ? null : { s: t.s, a: t.a === undefined ? lib.sets[t.s].acts.length : t.a };
+  return t.a === undefined ? { s: t.s } : null;
+}
+function moveItem(f, t) {
+  const from = f.t !== undefined ? act(f).st : f.a !== undefined ? lib.sets[f.s].acts : lib.sets, i = f.t !== undefined ? f.t : f.a !== undefined ? f.a : f.s;
+  const to = f.t !== undefined ? act(t).st : f.a !== undefined ? lib.sets[t.s].acts : lib.sets; let j = f.t !== undefined ? t.t : f.a !== undefined ? t.a : t.s;
+  const [x] = from.splice(i, 1); if (from === to && j > i) j--; to.splice(j, 0, x);
+  shut.line = {}; sel = f.t !== undefined ? { s: t.s, a: t.a, t: j } : f.a !== undefined ? { s: t.s, a: j } : { s: j }; saveLib(); drawTree();
+}
+const freeName = (base, list) => { let k = 1; while (list.includes(`${base} ${k}`)) k++; return `${base} ${k}`; };
+function newSet() {
+  if (busy || rec) return;
+  const at = sel && sel.s !== undefined ? sel.s + 1 : lib.sets.length;
+  lib.sets.splice(at, 0, { n: freeName("Set", lib.sets.map((g) => g.n)), open: true, acts: [] }); sel = { s: at }; naming = sel; shut.line = {}; saveLib(); drawTree();
+}
+function newAct(st) {
+  if (!lib.sets.length) lib.sets.push({ n: "Set 1", open: true, acts: [] });
+  const s = sel && sel.s !== undefined ? sel.s : lib.sets.length - 1, g = lib.sets[s], at = sel && sel.s === s && sel.a !== undefined ? sel.a + 1 : g.acts.length;
+  g.open = true; g.acts.splice(at, 0, { n: freeName("Action", [].concat(...lib.sets.map((x) => x.acts.map((y) => y.n)))), open: true, st: st || [] }); sel = { s, a: at }; shut.line = {}; saveLib();
+}
+function keepChain() { newAct(plain(chain.steps).map((q) => Object.assign(q, { on: true }))); naming = sel; say("ok", "Đã lưu thành action, gõ tên rồi Enter."); drawTree(); show(load()); }
+function clearChain() { chain = { docs: [], steps: [], redo: [] }; if (sel && sel.h) sel = null; say("ok", "Đã xóa danh sách bước, file giữ nguyên."); drawTree(); show(load()); }
+
+// Ghi: them vao sau buoc dang chon, khong chon buoc nao thi them vao cuoi action
+function startRec() {
+  if (busy || rec) return;
+  if (!act(sel)) newAct();
+  const x = act(sel); x.open = true; rec = { act: x, at: sel.t === undefined ? x.st.length : sel.t + 1, n: 0, times: [] };
+  try { PTCore.rememberPaths(); } catch (e) {}
+  say("bad", `Đang ghi vào ${x.n}. Làm xong bấm nút dừng.`); drawTree(); show(load());
+}
+function stopRec() {
+  if (!rec) return; const r = rec, s = lib.sets.findIndex((g) => g.acts.includes(r.act)); rec = null;
+  if (s >= 0) sel = { s, a: lib.sets[s].acts.indexOf(r.act) };   // chon ca action, de bam Chay la chay tu dau
+  say("ok", r.n ? `Đã ghi ${r.n} bước vào ${r.act.n}.` : "Đã dừng, chưa ghi bước nào."); drawTree(); show(load());
+}
+function addRec(step) {
+  if (!rec) return;
+  rec.act.st.splice(rec.at, 0, { fn: step.fn, args: step.args, on: true }); rec.at++; rec.n++; rec.times.push(Date.now());
+  const s = lib.sets.findIndex((g) => g.acts.includes(rec.act)); if (s >= 0) sel = { s, a: lib.sets[s].acts.indexOf(rec.act), t: rec.at - 1 };
+  shut.line = {}; saveLib(); say("bad", `Đang ghi: ${PTCore.stepLabel(step)}`); drawTree();
+}
+let quiet = 0;   // lenh do chinh bang nay chay thi da ghi thanh buoc rieng, khong ghi lai tung lenh con
+function heard(ev, d) {
+  if (!rec || busy || Date.now() < quiet) return;
+  let s = null; try { s = PTCore.record(ev, d); } catch (e) {}
+  if (s && s.skip) return say("warn", s.skip);
+  if (!s) return;
+  // Action cua Photoshop chay xong moi bao: bo cac lenh con vua nghe lien tiep ngay truoc do
+  if (s.fn === "psAction") for (let t = Date.now(); rec.times.length && t - rec.times[rec.times.length - 1] < 400;) { t = rec.times.pop(); rec.act.st.splice(--rec.at, 1); rec.n--; }
+  addRec(s);
+}
+function delSel() {
+  if (busy || rec || !sel || sel.p !== undefined) return;
+  if (sel.h) { if (sel.t === undefined) return clearChain(); chain.steps.splice(sel.t, 1); chain.redo = []; sel = { h: 1 }; drawTree(); return; }
+  if (sel.t === undefined && Date.now() - delAt > 4000) { delAt = Date.now(); say("warn", `Bấm xóa lần nữa để xóa ${chosenName()}.`); return; }
+  delAt = 0;
+  if (sel.t !== undefined) { const x = act(sel); x.st.splice(sel.t, 1); sel = x.st.length ? { s: sel.s, a: sel.a, t: Math.min(sel.t, x.st.length - 1) } : { s: sel.s, a: sel.a }; }
+  else if (sel.a !== undefined) { lib.sets[sel.s].acts.splice(sel.a, 1); sel = { s: sel.s }; } else { lib.sets.splice(sel.s, 1); sel = null; }
+  shut.line = {}; say(); saveLib(); drawTree(); show(load());
+}
+
+// ---- Chay ----
+let busy = false;
+async function work(btn, wait, fn) {
+  if (busy) return;
+  busy = true;
+  say();
+  if (btn) btnText(btn, wait);
+  all(".btn").forEach((b) => { if (b.id !== btn || !["Hủy", "Dừng"].includes(wait)) onoff(b, "busy", true); });
+  try { await fn(); }
+  catch (e) { say("bad", errText(e)); }
+  finally {
+    busy = false; quiet = Date.now() + 600; runAt = null;
+    all(".btn").forEach((b) => onoff(b, "busy", false));
+    show(load());
+    shotAt = 0; refreshSoon();
+  }
+}
+function done(r) {
+  if (!r.changed) say("ok", r.warn || "File đã chuẩn, không cần đổi.");
+  else say(r.warn ? "warn" : "ok", [r.copy ? "Xong, bản sao chưa lưu." : "Xong.", r.warn].filter(Boolean).join(" "));
+}
+const one = (fn, more, btn) => work(btn, fn === "lamNet" ? "Hủy" : "Đang xử lý...", async () => {
+  const o = Object.assign(load(), { dpi: dpiVal() }, more), step = PTCore.makeStep(fn, o);
+  const r = await PTCore.runStep(step, o.copy, (t) => say("wait", t));
+  done(r);
+  mark([step], r.changed ? r.docId : PTCore.info().id);
+  if (rec) { addRec(step); }
+  if (r.changed) { remember(step, r); PTCore.recordNative(step); }
+});
+function replay() {
+  if (busy) { PTCore.dung(); return; }
+  if (rec) return;
+  const steps = chosen(), p = sel, x = act(p); if (!steps.length) return;
+  // buoc thu i trong danh sach chay ung voi dong nao trong bang
+  const rows = x ? x.st.map((q, t) => t).filter((t) => x.st[t].on !== false && (p.t === undefined || t >= p.t)) : null;
+  return work("play1", "Đang chạy...", async () => {
+    let r; onoff($("aStop"), "off", false);
+    try { r = await PTCore.runSteps(steps, load().copy, (t) => say("wait", t), (i) => { if (rows) { runAt = { s: p.s, a: p.a, t: rows[i] }; drawTree(); } }); }
+    catch (e) { if (rows && e.step !== undefined) sel = { s: p.s, a: p.a, t: rows[e.step] }; throw e; }
+    if (r.changed && r.docId) mark(steps, r.docId);
+    if (r.stopped) say("warn", "Đã dừng giữa chừng. Bấm Undo để quay lại."); else if (r.closed) say("ok", "Xong, file đã đóng."); else done(r);
+  }).then(() => drawTree());
+}
+
+// ---- Ap dung hang loat: thay cho bang dang mo, liet ke file dang mo de chon roi chay cung mot viec ----
+let batch = null;   // { steps, name, key, on: { id: true | false }, st: { id: [kieu, chu] } }
+const pics = new Map();   // id file -> { hist, url }
+const VERB = { themBleed: "Thêm bleed", doiKichThuoc: "Đổi khổ", lamNet: "Làm nét", chuanFileIn: "Chuẩn" };
+function toolSteps(o) {
+  if (o.tab === "act") return chosen();
+  if (o.tab === "bleed") return [PTCore.makeStep("themBleed", o)];
+  if (o.tab === "ai") return [PTCore.makeStep("lamNet", o)];
+  if (o.tab === "prep") return [PTCore.makeStep("chuanFileIn", Object.assign(o, { dpi: dpiVal() }))];
+  if (how.by || how.dpi) { PTCore.sizePlan({ width: cur.w, height: cur.h, resolution: cur.dpi }, sizeArgs(o)); return [PTCore.makeStep("doiKichThuoc", sizeArgs(o))]; }   // so nhap sai thi bao loi luon
+  // Chua go gi: lay dung lan doi vua xong, khong co thi dua cac file khac ve bang kho file nay (dpi file nao giu file do)
+  const d = files.find((x) => x.active), m = d && madeStep(d);
+  if (m && m.args.fn === "doiKichThuoc") return [m.args];
+  const c = (v) => Math.round(toCm(v, cur.dpi) * 100) / 100;
+  return [PTCore.makeStep("doiKichThuoc", { by: locked(o) ? "w" : "both", w: c(cur.w), h: c(cur.h), rs: o.rs, m: o.m })];
+}
+function openBatch(steps, name) {
+  if (busy) return;
+  say(); openDrop(null);
+  try {
+    if (!cur) throw new Error("Chưa mở file nào trong Photoshop.");
+    const list = steps ? plain(steps) : toolSteps(load());
+    if (!list.length) return;
+    batch = { steps: list, name, key: keyOf(list), on: {}, st: {} };
+  } catch (e) { say("bad", errText(e)); return show(load()); }
+  const w = $("batchWhat"); clear(w);
+  if (name) w.appendChild(el("w", name));
+  stepLines(batch.steps).filter((t) => t !== name).forEach((t) => w.appendChild(el(name ? "fs" : "w", t)));
+  files = PTCore.docs(); fill(load()); drawBatch();
+}
+const stepLines = (steps) => steps.map((s, i) => (steps.length > 1 ? `${i + 1}. ` : "") + PTCore.stepLabel(s));
+function closeBatch() { if (busy || !batch) return; batch = null; say(); fill(load()); refreshSoon(); }
+
+// File nao chon san: moi file dang mo, tru file da lam viec nay roi va file goc da co ban sao (lam tiep tren ban sao)
+function preselect(d) {
+  const m = madeStep(d), s = batch.steps;
+  if (m && m.key === batch.key) return [false, "đã làm"];
+  if (s.length === 1 && s[0].fn === "themBleed" && d.bleed) return [false, `đã bleed ${num(d.bleed)} mm`];
+  if (load().tab === "act" && !batch.name && chain.docs.includes(d.id)) return [false, "đã làm"];
+  if (d.hasCopy) return [false, "đã có bản sao"];
+  return [true, ""];
+}
+// Ban sao vua sinh ra tu chinh viec nay thi khong liet ke, tranh lam chong
+const shown = () => files.filter((d) => { const m = madeStep(d); return !(d.copy && m && m.key === batch.key); });
+const picked = () => shown().filter((d) => batch.on[d.id]).map((d) => d.id);
+// Cat giua ten cho vua be ngang bang, giu phan duoi vi ten file hay giong nhau phan dau
+function short(n) {
+  const w = (window.innerWidth || HEP) - ($("app").className.includes("hep") ? 132 : 154), k = Math.max(16, Math.floor(w / 6.9)), a = Math.floor(k * 0.42);
+  return n.length > k ? `${n.slice(0, a).trim()}…${n.slice(a + 1 - k).trim()}` : n;
+}
+
+function drawBatch() {
+  const box = $("batchList"), list = shown(); clear(box);
+  list.forEach((d) => { if (!(d.id in batch.on)) { const [on, t] = preselect(d); batch.on[d.id] = on; if (t) batch.st[d.id] = ["", t]; } });
+  const n = picked().length, tick = (on) => { const c = el("cx" + (on ? " on" : "")), i = document.createElement("img"); i.setAttribute("src", "icons/tick.png"); c.appendChild(i); return c; };
+  const head = el("fi all"); head.appendChild(tick(n > 0 && n === list.length)); head.appendChild(el("fn", "Chọn tất cả"));
+  head.addEventListener("click", () => { if (busy) return; const on = picked().length < shown().length; shown().forEach((d) => { batch.on[d.id] = on; }); say(); drawBatch(); idleNow(); });
+  box.appendChild(head);
+  list.forEach((d) => {
+    const r = el("fi"), p = el("fp"), x = el("fx"), t = el("fn", short(d.name)), k = pics.get(d.id);
+    r.setAttribute("id", `f${d.id}`); r.setAttribute("title", d.name);
+    if (k && k.url) { const i = document.createElement("img"); i.setAttribute("src", k.url); Object.assign(i.style, { width: `${k.w}px`, height: `${k.h}px` }); p.appendChild(i); } else p.appendChild(el("no"));
+    x.appendChild(t); x.appendChild(el("fs"));
+    r.appendChild(tick(batch.on[d.id])); r.appendChild(p); r.appendChild(x);
+    r.addEventListener("click", () => { if (busy) return; batch.on[d.id] = !batch.on[d.id]; say(); drawBatch(); idleNow(); });
+    box.appendChild(r); note(d);
+  });
+  countBatch(); loadPics(list);
+}
+const idleNow = () => show(load());
+function note(d) {
+  const r = $(`f${d.id}`); if (!r) return;
+  const [k, t] = batch.st[d.id] || ["", ""], s = r.querySelector(".fs");
+  s.className = `fs ${k}`; s.textContent = k === "bad" ? t : [d.size.replace(" x ", " × "), t].filter(Boolean).join(" · ");
+}
+function countBatch() {
+  const n = picked().length, s = batch.steps;
+  text("batchN", `chọn ${n}/${shown().length}`);
+  if (!busy) { btnText("batchGo", n ? `${(s.length === 1 && VERB[s[0].fn]) || "Chạy"} ${n} file` : "Chọn file để chạy"); onoff($("batchGo"), "off", !n); }
+}
+let picRun = 0;
+async function loadPics(list) {
+  const run = ++picRun;
+  for (const d of list) {
+    const k = pics.get(d.id); if (k && k.hist === d.hist) continue;
+    if (busy || !batch || run !== picRun) return;
+    const url = await PTCore.thumb(96, d.id), q = /([\d,]+) x ([\d,]+)/.exec(d.size) || [0, "3", "4"], w = parseFloat(q[1].replace(",", ".")), h = parseFloat(q[2].replace(",", ".")), f = 30 / Math.max(w, h, 0.1);
+    pics.set(d.id, { hist: d.hist, url, w: Math.max(4, Math.round(w * f)), h: Math.max(4, Math.round(h * f)) });
+    const r = batch && $(`f${d.id}`);
+    if (r && url) { const p = r.querySelector(".fp"), i = document.createElement("img"), v = pics.get(d.id); clear(p); i.setAttribute("src", url); Object.assign(i.style, { width: `${v.w}px`, height: `${v.h}px` }); p.appendChild(i); }
+  }
+}
+function runBatch() {
+  if (busy) { PTCore.dung(); say("wait", "Đang dừng..."); return; }
+  const ids = batch ? picked() : [], b = batch, act = cur && cur.id;
+  if (!ids.length) return;
+  return work("batchGo", "Dừng", async () => {
+    const r = await PTCore.runMany(b.steps, ids, load().copy, (t) => say("wait", t), (id, k, x) => {
+      if (k === "ok") {
+        b.on[id] = false; b.st[id] = x.changed ? ["ok", "xong"] : ["ok", "không cần đổi"];
+        mark(b.steps, x.changed ? x.docId : id);
+        if (id === act && x.changed && b.steps.length === 1 && !b.name) remember(b.steps[0], x);
+      } else b.st[id] = k === "run" ? ["run", "đang chạy"] : k === "bad" ? ["bad", errText(x)] : ["", "chưa chạy"];
+      const d = files.find((y) => y.id === id); if (d) note(d);
+    });
+    say(r.bad.length || r.stopped ? "warn" : "ok", [r.stopped ? `Đã dừng, xong ${r.n} file.` : `Xong ${r.n} file.`, r.bad.length ? `${r.bad.length} file lỗi, xem trong danh sách.` : "", r.n && load().copy ? "Bản sao chưa lưu." : ""].filter(Boolean).join(" "));
+  });
+}
+const step1 = (d) => work(null, "", async () => {
+  const r = await PTCore.buoc(d);
+  if (!r.moved) return say("warn", r.warn);
+  const last = chain.steps[chain.steps.length - 1], next = chain.redo[chain.redo.length - 1];
+  if (d < 0 && last && last.hist === r.from) chain.redo.push(chain.steps.pop());
+  if (d > 0 && next && next.hist === r.to) chain.steps.push(chain.redo.pop());
+  drawSteps();
+  say("ok", (d < 0 ? "Đã undo: " : "Đã redo: ") + r.name);
+});
+
+entrypoints.setup({ panels: { mainPanel: { show() { fit(); refreshSoon(); } } } });
+
+// Bang hep thi cot trai chi con icon
+function fit() {
+  const w = window.innerWidth || document.body.clientWidth || HEP, hep = w > 0 && w < HEP;
+  if (hep === $("app").className.includes("hep")) return;
+  onoff($("app"), "hep", hep);
+  if (ready) show(load());
+}
+
+// Enter trong o nhap. Nghe ca keydown lan keyup vi co ban Photoshop chi gui mot trong hai
+const enter = (id, fn) => onKey($(id), fn);
+function onKey(box, fn) {
+  let at = 0;
+  const on = (e) => { if (e.key !== "Enter" && e.keyCode !== 13) return; const t = Date.now(), again = t - at < 700; at = t; if (!again) fn(); };
+  box.addEventListener("keydown", on); box.addEventListener("keyup", on);
+}
+
+// Co ban moi da nam san tren may thi hien mot dong nhac mo lai Photoshop
+let newVer = "", hidVer = "";
+async function news() {
+  let now = ""; try { now = require("uxp").versions.plugin; } catch (e) {}
+  newVer = now ? await PTCore.banMoi(now) : "";
+  text("newsText", `Đã có bản ${newVer}. Mở lại Photoshop để dùng.`); onoff($("news"), "hide", !newVer || newVer === hidVer);
+}
+
+let ready = false;
+function init() {
+  if (ready || !$("run")) return;
+  ready = true;
+  try { $("ver").textContent = "v" + require("uxp").versions.plugin; } catch (e) {}
+  if (DEFAULTS.inset && ![0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 1].includes(Number(load().inset))) save({ inset: DEFAULTS.inset });
+  fit(); fill(load()); drawTree(); loadLib();
+  window.addEventListener("resize", fit);
+  const set = (c) => { say(); save(c); };
+  const pick = (id, n) => all(`#${id} .opt`).forEach((x) => x.addEventListener("click", () => {
+    if (busy) return; const v = x.getAttribute("data-v"); set({ [id]: n ? Number(v) : v });
+  }));
+  pick("mm", true); pick("inset", true); pick("scale", true); pick("sizeMode"); pick("model");
+  all("#colour .opt").forEach((x) => x.addEventListener("click", () => one("doiMau", { to: x.getAttribute("data-v") }, null)));
+  all("[data-key]").forEach((t) => t.addEventListener("click", () => { const k = t.getAttribute("data-key"); if (busy) return; set({ [k]: !load()[k] }); }));
+  all(".tab").forEach((t) => t.addEventListener("click", () => { if (batch && busy) return; if (!busy && !rec) say(); batch = null; save({ tab: t.getAttribute("data-tab") }); openDrop(null); refreshSoon(); }));
+  Object.keys(DROPS).forEach((n) => DROPS[n].boxes.forEach((b) => $(b).addEventListener("click", () => openDrop(n))));
+  $("chain").addEventListener("click", () => { const o = load(); if (busy || !o.rs) return; say(); setLock(o.ratio !== "keep"); });
+  $("rsOn").addEventListener("click", () => { if (busy) return; say(); openDrop(null); setResample(!load().rs); });
+  $("dpi").addEventListener("change", () => { const v = dpiVal(); if (v >= 50 && v <= 1200) save({ dpi: v }); });
+  ["rw", "rh", "rd"].forEach((id) => { $(id).addEventListener("input", () => typed(id)); $(id).addEventListener("change", () => { if (!busy) writeSize(load()); }); });
+  $("undo").addEventListener("click", () => step1(-1));
+  $("redo").addEventListener("click", () => step1(1));
+  $("bleed").addEventListener("click", () => one("themBleed", {}, "bleed"));
+  $("run").addEventListener("click", () => one("chuanFileIn", {}, "run"));
+  const resize = () => { openDrop(null); one("doiKichThuoc", sizeArgs(load()), "resize"); };
+  $("resize").addEventListener("click", resize);
+  ["rw", "rh", "rd"].forEach((id) => enter(id, () => { if (!busy && cur) resize(); }));
+  all(".many").forEach((b) => b.addEventListener("click", () => (b.id === "playAll" && sel && !sel.h ? openBatch(chosen(), chosenName()) : openBatch())));
+  $("batchBack").addEventListener("click", closeBatch);
+  $("batchGo").addEventListener("click", runBatch);
+  $("ai").addEventListener("click", () => { if (busy) { PTCore.dung(); return; } one("lamNet", {}, "ai"); });
+  $("play1").addEventListener("click", replay); $("aPlay").addEventListener("click", replay);
+  $("aStop").addEventListener("click", () => { if (rec) stopRec(); else if (busy) PTCore.dung(); });
+  $("aRec").addEventListener("click", () => (rec ? stopRec() : startRec()));
+  $("aSet").addEventListener("click", newSet); $("aNew").addEventListener("click", () => { if (busy || rec) return; newAct(); startRec(); });
+  $("aDel").addEventListener("click", delSel);
+  $("news").addEventListener("click", () => { hidVer = newVer; onoff($("news"), "hide", true); });
+  news(); setInterval(news, 60000);
+  psd.action.addNotificationListener(["open", "close", "select", "make", "imageSize", "canvasSize", "crop", "convertMode", "save"], () => { if (rec && !busy) setTimeout(() => { try { PTCore.rememberPaths(); } catch (e) {} }, 400); refreshSoon(); });
+  psd.action.addNotificationListener(Object.keys(PTCore.CMDS), heard);
+  refresh();
+}
+document.addEventListener("DOMContentLoaded", init);
+if (document.readyState !== "loading") init();
+setTimeout(init, 300);

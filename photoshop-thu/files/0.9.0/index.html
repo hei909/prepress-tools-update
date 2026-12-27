@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="style.css">
+  <script src="core.js"></script>
+  <script src="main.js"></script>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="rail">
+    <div class="lead"></div>
+    <div class="tab k-bleed" data-tab="bleed" title="Thêm bleed"><div class="edge"></div><img class="ti"><div class="tn">Bleed</div></div>
+    <div class="tab k-size" data-tab="size" title="Đổi kích thước"><div class="edge"></div><img class="ti"><div class="tn">Đổi khổ</div></div>
+    <div class="tab k-ai" data-tab="ai" title="Làm nét AI"><div class="edge"></div><img class="ti"><div class="tn">Làm nét</div></div>
+    <div class="tab k-prep" data-tab="prep" title="Chuẩn file in"><div class="edge"></div><img class="ti"><div class="tn">File in</div></div>
+    <div class="tab k-act" data-tab="act" title="Lặp lại các bước"><div class="edge"></div><img class="ti"><div class="tn">Lặp lại</div></div>
+    <div class="fillup"></div>
+    <div class="rline"></div>
+    <div class="ib" id="undo" title="Undo"><img class="i16" src="icons/undo.png"></div>
+    <div class="ib" id="redo" title="Redo"><img class="i16" src="icons/redo.png"></div>
+  </div>
+
+  <div class="side">
+  <div class="main" id="main">
+    <div class="head" id="head">
+    <div class="name" id="docName">Chưa mở file</div>
+    <div class="meta" id="docMeta">Mở một file để bắt đầu</div>
+    <div class="seg mode" id="colour">
+      <div class="opt" data-v="CMYK"><div class="pt c1"></div><div class="pt c2"></div><div class="pt c3"></div><div class="pt c4"></div><div class="mt">CMYK</div></div>
+      <div class="opt" data-v="RGB"><div class="pt r1"></div><div class="pt r2"></div><div class="pt r3"></div><div class="mt">RGB</div></div>
+    </div>
+    </div>
+
+    <div class="card k-bleed" data-card="bleed">
+      <div class="well">
+        <div class="art" id="artBleed"></div>
+        <div class="dat">
+          <div class="k"><div class="sw s1"></div><div>Khổ gốc</div></div><div class="v" id="szFrom">–</div>
+          <div class="k"><div class="sw s2"></div><div id="szCap">Sau bleed</div></div><div class="v a" id="szTo">–</div>
+          <div class="k"><div class="sw s3"></div><div>Cấn vào trong</div></div><div class="v last" id="szIn">–</div>
+        </div>
+      </div>
+      <div class="lab"><div class="l">Bleed</div><div class="r">mm</div></div>
+      <div class="seg" id="mm">
+        <div class="opt" data-v="1.5"><div>1,5</div></div>
+        <div class="opt" data-v="2"><div>2</div></div>
+        <div class="opt" data-v="3"><div>3</div></div>
+        <div class="opt" data-v="5"><div>5</div></div>
+      </div>
+      <div class="lab"><div class="l">Cấn vào trong</div><div class="r">mm</div></div>
+      <div class="seg" id="inset">
+        <div class="opt" data-v="0.2"><div>0,2</div></div>
+        <div class="opt" data-v="0.3"><div>0,3</div></div>
+        <div class="opt" data-v="0.4"><div>0,4</div></div>
+        <div class="opt" data-v="0.5"><div>0,5</div></div>
+        <div class="opt" data-v="0.6"><div>0,6</div></div>
+        <div class="opt" data-v="0.7"><div>0,7</div></div>
+        <div class="opt" data-v="1"><div>1</div></div>
+      </div>
+      <div class="tog first" data-key="guides"><div class="tt">Guide mép xén</div><div class="track"><div class="knob"></div></div></div>
+      <div class="tog" data-key="copy"><div class="tt">Làm trên bản sao</div><div class="track"><div class="knob"></div></div></div>
+      <div class="btn" id="bleed"><div class="bl">Thêm bleed</div></div>
+      <div class="btn line many"><img class="i14" src="icons/many.png"><div class="bt">Áp dụng hàng loạt</div><div class="cnt"></div></div>
+    </div>
+
+    <div class="card k-size" data-card="size">
+      <div class="well">
+        <div class="art" id="artSize"></div>
+        <div class="dat">
+          <div class="k"><div class="sw s3"></div><div>Hiện tại</div></div><div class="v" id="rsFrom">–</div>
+          <div class="k"><div class="sw s2"></div><div>Sau khi đổi</div></div><div class="v a" id="rsTo">–</div>
+          <div class="k"><div class="sw s0"></div><div>Tỷ lệ</div></div><div class="v last" id="rsPct">–</div>
+        </div>
+      </div>
+      <div class="facts">
+        <div class="fr"><div class="fl">Dung lượng</div><div class="ft" id="rsMb">–</div></div>
+        <div class="fr"><div class="fl">Số pixel</div><div class="ft" id="rsPx">–</div></div>
+      </div>
+      <div class="fld"><div class="ll">Khổ sẵn</div><div class="dd" id="ddFit"><div class="dt"></div><img class="dc" src="icons/down.png"></div></div>
+      <div class="dl hide" id="dlFit"></div>
+      <div class="lock">
+        <div class="chain" id="chain" title="Khóa tỷ lệ rộng và cao"><img class="lk" id="lk" src="icons/link.png"></div>
+        <div class="two">
+          <div class="fld"><div class="ll s">Rộng</div><div class="in"><input id="rw" type="text"></div><div class="dd u" id="ddUw"><div class="dt"></div><img class="dc" src="icons/down.png"></div></div>
+          <div class="fld"><div class="ll s">Cao</div><div class="in"><input id="rh" type="text"></div><div class="dd u" id="ddUh"><div class="dt"></div><img class="dc" src="icons/down.png"></div></div>
+        </div>
+      </div>
+      <div class="dl hide" id="dlUnit"></div>
+      <div class="fld"><div class="ll">Phân giải</div><div class="in"><input id="rd" type="text"></div><div class="dd u" id="ddUd"><div class="dt"></div><img class="dc" src="icons/down.png"></div></div>
+      <div class="dl hide" id="dlRes"></div>
+      <div class="fld"><div class="ll ck" id="rsOn"><div class="cx"><img src="icons/tick.png"></div><div>Resample</div></div><div class="dd" id="ddM"><div class="dt"></div><img class="dc" src="icons/down.png"></div></div>
+      <div class="dl hide" id="dlM"></div>
+      <div class="tog first" data-key="copy"><div class="tt">Làm trên bản sao</div><div class="track"><div class="knob"></div></div></div>
+      <div class="btn" id="resize"><div class="bl">Đổi kích thước</div></div>
+      <div class="btn line many"><img class="i14" src="icons/many.png"><div class="bt">Áp dụng hàng loạt</div><div class="cnt"></div></div>
+    </div>
+
+    <div class="card k-ai" data-card="ai">
+      <div class="well">
+        <div class="art"><img class="net" src="icons/net.png"></div>
+        <div class="dat">
+          <div class="k"><div>Hiện tại</div></div><div class="v" id="aiFrom">–</div>
+          <div class="k"><div>Sau khi làm nét</div></div><div class="v a" id="aiTo">–</div>
+          <div class="k"><div>Độ phân giải</div></div><div class="v last" id="aiDpi">–</div>
+        </div>
+      </div>
+      <div class="lab"><div class="l">Phóng lên</div><div class="r">khổ in giữ nguyên</div></div>
+      <div class="seg" id="scale">
+        <div class="opt" data-v="2"><div>2x</div></div>
+        <div class="opt" data-v="4"><div>4x</div></div>
+      </div>
+      <div class="lab"><div class="l">Chất lượng</div></div>
+      <div class="duo" id="model">
+        <div class="opt" data-v="nhanh"><div class="h">Nhanh</div><div class="s">Xong sớm, để xem thử</div></div>
+        <div class="opt last" data-v="ky"><div class="h">Kỹ</div><div class="s">Lâu hơn, nhiều chi tiết hơn</div></div>
+      </div>
+      <div class="tog first" data-key="copy"><div class="tt">Làm trên bản sao</div><div class="track"><div class="knob"></div></div></div>
+      <div class="btn" id="ai"><div class="bl">Làm nét</div></div>
+      <div class="btn line many"><img class="i14" src="icons/many.png"><div class="bt">Áp dụng hàng loạt</div><div class="cnt"></div></div>
+    </div>
+
+    <div class="card k-prep" data-card="prep">
+      <div class="list">
+        <div class="pr"><img class="st" id="stDpi"><div class="x"><div class="h">Độ phân giải</div><div class="s" id="ckDpi">–</div></div><div class="in"><input id="dpi" type="text"></div><div class="u">dpi</div></div>
+        <div class="pr line tog2" data-key="cmyk"><img class="st" id="stMode"><div class="x"><div class="h">Hệ màu</div><div class="s" id="ckMode">–</div></div><div class="u">CMYK</div><div class="track"><div class="knob"></div></div></div>
+        <div class="pr line tog2" data-key="merge"><img class="st" id="stLayer"><div class="x"><div class="h">Layer</div><div class="s" id="ckLayer">–</div></div><div class="u">Gộp</div><div class="track"><div class="knob"></div></div></div>
+        <div class="pr line"><img class="st" id="stBleed"><div class="x"><div class="h">Bleed</div><div class="s" id="ckBleed">–</div></div></div>
+      </div>
+      <div class="lab"><div class="l">Khi đổi độ phân giải</div></div>
+      <div class="seg" id="sizeMode">
+        <div class="opt" data-v="print"><div>Giữ khổ in</div></div>
+        <div class="opt" data-v="pixel"><div>Giữ pixel</div></div>
+      </div>
+      <div class="tog first" data-key="copy"><div class="tt">Làm trên bản sao</div><div class="track"><div class="knob"></div></div></div>
+      <div class="btn" id="run"><div class="bl">Chuẩn file in</div></div>
+      <div class="btn line many"><img class="i14" src="icons/many.png"><div class="bt">Áp dụng hàng loạt</div><div class="cnt"></div></div>
+    </div>
+
+    <div class="card k-act" id="actCard" data-card="act">
+      <div class="tree" id="tree"></div>
+      <div class="bar" id="bar">
+        <div class="bb" id="aStop" title="Dừng ghi hoặc dừng chạy"><img class="i16" src="icons/a-stop.png"></div>
+        <div class="bb" id="aRec" title="Ghi: làm gì trong Photoshop cũng được ghi lại"><img class="i16" id="aRecI" src="icons/a-rec.png"></div>
+        <div class="bb" id="aPlay" title="Chạy trên file đang mở"><img class="i16" src="icons/a-play.png"></div>
+        <div class="bb" id="aSet" title="Tạo thư mục"><img class="i16" src="icons/a-set.png"></div>
+        <div class="bb" id="aNew" title="Tạo action mới và ghi luôn"><img class="i16" src="icons/a-new.png"></div>
+        <div class="bb" id="aDel" title="Xóa mục đang chọn"><img class="i16" src="icons/a-del.png"></div>
+      </div>
+      <div class="tog first" data-key="copy"><div class="tt">Làm trên bản sao</div><div class="track"><div class="knob"></div></div></div>
+      <div class="btn" id="play1"><div class="bl">Chạy</div></div>
+      <div class="btn line many" id="playAll"><img class="i14" src="icons/many.png"><div class="bt">Áp dụng hàng loạt</div><div class="cnt"></div></div>
+    </div>
+
+    <div class="card hide" id="batch">
+      <div class="bh"><div class="back" id="batchBack" title="Quay lại"><img class="i16" src="icons/back.png"></div><div class="bn">Áp dụng hàng loạt</div></div>
+      <div class="what" id="batchWhat"></div>
+      <div class="tog first" data-key="copy"><div class="tt">Làm trên bản sao</div><div class="track"><div class="knob"></div></div></div>
+      <div class="btn" id="batchGo"><div class="bl">Chạy</div></div>
+      <div class="lab"><div class="l">File đang mở</div><div class="r" id="batchN"></div></div>
+      <div class="files" id="batchList"></div>
+    </div>
+  </div>
+  <div class="news hide" id="news" title="Bấm để ẩn"><div class="nt" id="newsText"></div></div>
+  <div class="prog" id="prog"><div class="pb" id="pb"></div></div>
+  <div class="foot"><div class="dot" id="dot"></div><div class="msg" id="msg"></div><div class="ver" id="ver"></div></div>
+  </div>
+</div>
+</body>
+</html>
