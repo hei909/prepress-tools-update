@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="style.css">
+  <script src="core.js"></script>
+  <script src="main.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <img class="logo" src="icons/logo.png">
+    <div class="file">
+      <div class="name" id="docName">Chưa mở file</div>
+      <div class="meta" id="docMeta">Prepress Tools</div>
+    </div>
+    <div class="pill" id="docMode"></div>
+  </div>
+
+  <div class="bar">
+    <div class="seg grow" id="colour">
+      <div class="opt" data-v="CMYK">CMYK</div>
+      <div class="opt last" data-v="RGB">RGB</div>
+    </div>
+    <div class="ib" id="undo" title="Undo"><img class="mini0" src="icons/undo.png"></div>
+    <div class="ib last" id="redo" title="Redo"><img class="mini0" src="icons/redo.png"></div>
+  </div>
+  <div class="res" id="resBar"></div>
+
+  <div class="main">
+  <div class="tabs" id="tabs">
+    <div class="tab" data-tab="bleed"><img class="ti" src="icons/t-bleed.png"><div class="tn">Bleed</div></div>
+    <div class="tab" data-tab="size"><img class="ti" src="icons/t-size.png"><div class="tn">Đổi khổ</div></div>
+    <div class="tab" data-tab="ai"><img class="ti" src="icons/t-ai.png"><div class="tn">Làm nét</div></div>
+    <div class="tab" data-tab="prep"><img class="ti" src="icons/t-prep.png"><div class="tn">File in</div></div>
+    <div class="tab last" data-tab="act"><img class="ti" src="icons/t-act.png"><div class="tn">Lặp lại</div></div>
+  </div>
+  <div class="pane">
+  <div class="card" data-card="bleed">
+    <div class="top"><img class="ico" src="icons/t-bleed.png"><div class="title">Thêm bleed</div></div>
+    <div class="body">
+      <div class="sizes">
+        <div class="box"><div class="cap">Gốc</div><div class="val" id="szFrom"></div></div>
+        <div class="box last" id="szBox"><div class="cap" id="szCap">Sau bleed</div><div class="val" id="szTo"></div></div>
+      </div>
+      <div class="lab">Bleed (mm)</div>
+      <div class="seg" id="mm">
+        <div class="opt" data-v="1.5">1,5</div>
+        <div class="opt" data-v="2">2</div>
+        <div class="opt" data-v="3">3</div>
+        <div class="opt last" data-v="5">5</div>
+      </div>
+      <div class="lab">Cấn vào trong (mm)</div>
+      <div class="seg" id="inset">
+        <div class="opt" data-v="0.2">0,2</div>
+        <div class="opt" data-v="0.3">0,3</div>
+        <div class="opt" data-v="0.4">0,4</div>
+        <div class="opt" data-v="0.5">0,5</div>
+        <div class="opt" data-v="0.6">0,6</div>
+        <div class="opt" data-v="0.7">0,7</div>
+        <div class="opt last" data-v="1">1</div>
+      </div>
+      <div class="tog" data-key="guides"><img class="mini"><div class="tt">Guide mép xén</div></div>
+      <div class="btn orange" id="bleed">Thêm bleed</div>
+      <div class="res" id="resBleed"></div>
+    </div>
+  </div>
+
+  <div class="card" data-card="size">
+    <div class="top"><img class="ico" src="icons/t-size.png"><div class="title">Đổi kích thước</div></div>
+    <div class="body">
+      <div class="seg" id="ratio">
+        <div class="opt" data-v="keep">Theo tỷ lệ</div>
+        <div class="opt last" data-v="free">Bóp méo</div>
+      </div>
+      <div class="fields">
+        <div class="fl">Rộng</div><input id="rw" type="text">
+        <div class="fl sp">Cao</div><input id="rh" type="text">
+        <div class="unit">cm</div>
+      </div>
+      <div class="btn green" id="resize">Đổi kích thước</div>
+      <div class="res" id="resSize"></div>
+    </div>
+  </div>
+
+  <div class="card" data-card="ai">
+    <div class="top"><img class="ico" src="icons/t-ai.png"><div class="title">Làm nét AI</div><div class="unit" id="aiDpi"></div></div>
+    <div class="body">
+      <div class="seg" id="scale">
+        <div class="opt" data-v="2">2x</div>
+        <div class="opt last" data-v="4">4x</div>
+      </div>
+      <div class="seg gap" id="model">
+        <div class="opt" data-v="nhanh">Nhanh</div>
+        <div class="opt last" data-v="ky">Kỹ</div>
+      </div>
+      <div class="btn violet" id="ai">Làm nét</div>
+      <div class="res" id="resAi"></div>
+    </div>
+  </div>
+
+  <div class="card" data-card="prep">
+    <div class="top"><img class="ico" src="icons/t-prep.png"><div class="title">Chuẩn file in</div></div>
+    <div class="body">
+      <div class="fields first"><div class="fl">Độ phân giải</div><input id="dpi" type="number"><div class="unit">dpi</div></div>
+      <div class="seg" id="sizeMode">
+        <div class="opt" data-v="print">Giữ khổ in</div>
+        <div class="opt last" data-v="pixel">Giữ pixel</div>
+      </div>
+      <div class="pair">
+        <div class="tog half" data-key="cmyk"><img class="mini"><div class="tt">CMYK</div></div>
+        <div class="tog half last" data-key="merge"><img class="mini"><div class="tt">Gộp layer</div></div>
+      </div>
+      <div class="btn" id="run">Chuẩn file in</div>
+      <div class="res" id="resRun"></div>
+    </div>
+  </div>
+
+  <div class="card" data-card="act">
+    <div class="top"><img class="ico" src="icons/t-act.png"><div class="title">Lặp lại các bước</div></div>
+    <div class="body">
+      <div id="steps"></div>
+      <div class="pair">
+        <div class="btn pink half" id="play1">File này</div>
+        <div class="btn pink half last" id="playAll">Mọi file mở</div>
+      </div>
+      <div class="fields"><input id="actName" class="wide" type="text" placeholder="Tên action"><div class="ib txt last" id="saveAct">Lưu</div></div>
+      <div id="saved"></div>
+      <div class="res" id="resAct"></div>
+    </div>
+  </div>
+  </div>
+  </div>
+  <div class="foot"><div class="tog" data-key="copy"><img class="mini"><div class="tt">Làm trên bản sao</div></div><div class="ver" id="ver"></div></div>
+</div>
+</body>
+</html>
