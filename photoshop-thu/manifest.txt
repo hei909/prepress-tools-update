@@ -1,5 +1,5 @@
-version=0.14.0
-notes=Có nút Cập nhật ngay trong bảng
+version=0.14.1
+notes=Sửa lỗi bảng khi mở Photoshop
 appver=6
 app=PrepressToolsPS-CapNhat.exe|009d7fab0e8181a389ba0991f38d22baddc35c423ca8d32054c63348322bbe46|131072
 app=PrepressToolsPS-AI.exe|a15ff224d7dc019bd2b593abcd0ef75db180e9fe012f22a4364eecd4944ecf29|8294912
@@ -53,7 +53,7 @@ file=icons/tick.png|805a984b3176de1aaea8710b983286ecfd045ed5a0dad8f58fec5a138dce
 file=icons/undo.png|00aa301545b4d6118463419386cdddd8d4f1ab66e5e2cbee824742a1162829a4|1139
 file=icons/x.png|c19223910bd04e7b8012c47abc465f19dfaa67e07ada86a2780aef62a9a07cbf|676
 file=index.html|296f95cd4143f4a31c51cf17e4af1a53b04b5cba6c959e52054020b62890953d|18747
-file=main.js|d1baa449cfb674e6d2337f597ab147e6dfad1f244ed471c2726d984b1327c151|69096
-file=manifest.json|2d18cc3434d827e3d6c14ad5e20fd176639de2e72435555bfd0d4df609df9785|1463
+file=main.js|eb184c2ab76ebab62de73c240db022bab57c2cd7f543eaaff6e5dc7f295bb9d3|69758
+file=manifest.json|66252ae0a6416b9e278ba6f9e1f660960d88933573583898611917b976f3ea58|1463
 file=style.css|326fe06811048c19b652f59560d81082ef82a086a725cbca7d74176c907af008|22727
 end=49
