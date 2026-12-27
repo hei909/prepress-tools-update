@@ -14,6 +14,9 @@
 #    *: khoa=booklet
 #    DESKTOP-UT7DLIV: mo=booklet
 #    MAYCU: tat=1
+#  Dong api= la link bang dieu khien tren Google: co dong nay thi may phai
+#  Dang ky moi dung duoc (rieng Quite Imposing luon dung duoc). Khoa / mo cong cu
+#  va duyet may bam tren trang do. Xoa dong api= thi moi may dung tu do nhu cu.
 # ============================================================
 
-*: khoa=booklet
+api=https://script.google.com/macros/s/AKfycbzzOHeiCN0L-GVNOH-BIyGsLw89Q5WzgVoSQoeqBM3Ztu8QYEFxCubFmpcGPtyEMOFR/exec
