@@ -1,0 +1,385 @@
+// Phan xu ly, khong dinh giao dien. Dung chung cho bang cong cu va lenh trong menu.
+var PTCore = (() => {
+  const ps = require("photoshop");
+  const { app, core, action, constants } = ps;
+
+  const MAX_PX = 30000; // gioi han canh cua PSD, TIFF, JPG thong dung
+  const MODE_NAMES = {
+    RGBColorMode: "RGB", CMYKColorMode: "CMYK", grayscaleMode: "Xám (Grayscale)",
+    bitmapMode: "Bitmap", indexedColorMode: "Indexed", labColorMode: "Lab",
+    multichannelMode: "Multichannel", duotoneMode: "Duotone"
+  };
+  const CONVERTIBLE = ["RGBColorMode", "labColorMode", "indexedColorMode"];
+
+  const modeKey = (doc) => {
+    const m = String(doc.mode);
+    return Object.keys(MODE_NAMES).find((k) => k.toLowerCase() === m.toLowerCase()) || m;
+  };
+  const modeName = (doc) => MODE_NAMES[modeKey(doc)] || modeKey(doc);
+  const num = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+  const num2 = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
+  const toCm = (px, dpi) => (px / dpi) * 2.54;
+  const cm = (px, dpi) => num(toCm(px, dpi));
+  const cmText = (w, h, dpi) => `${cm(w, dpi)} x ${cm(h, dpi)} cm`;
+  const size2 = (w, h) => `${num2(w)} × ${num2(h)} cm`;
+
+  const copies = new Set();   // cac file do tool tao ra: buoc sau lam tiep tren do, khong sao them ban nua
+  const bleeds = new Map();   // id file -> { w, h: kho thanh pham (cm), mm: bleed da them }
+  const near = (a, b) => Math.abs(a - b) < 0.03;
+
+  // Kich thuoc goc va kich thuoc co bleed, de hien trong bang
+  function bleedSize(mm) {
+    const d = info(); if (!d) return null;
+    const w = toCm(d.w, d.dpi), h = toCm(d.h, d.dpi), k = bleeds.get(d.id);
+    if (k && near(w, k.w + k.mm / 5) && near(h, k.h + k.mm / 5))
+      return { done: true, mm: k.mm, w: k.w, h: k.h, from: size2(k.w, k.h), to: size2(k.w + k.mm / 5, k.h + k.mm / 5) };
+    return { done: false, mm, w, h, from: size2(w, h), to: size2(w + mm / 5, h + mm / 5) };
+  }
+
+  function info() {
+    if (!app.documents.length) return null;
+    const d = app.activeDocument;
+    if (!d) return null;
+    return { id: d.id, name: d.name, w: d.width, h: d.height, dpi: d.resolution, mode: modeName(d),
+      layers: d.layers ? d.layers.length : 1, size: cmText(d.width, d.height, d.resolution) };
+  }
+
+  // Hinh thu nho cua file dang mo, dang data URL. Khong lay duoc (ban Photoshop cu, dang ban) thi tra null.
+  async function thumb(max) {
+    const im = ps.imaging, d = app.documents.length ? app.activeDocument : null;
+    if (!d || !im || typeof im.getPixels !== "function" || typeof im.encodeImageData !== "function") return null;
+    const o = { documentID: d.id, colorSpace: "RGB", colorProfile: "sRGB IEC61966-2.1", componentSize: 8, applyAlpha: true };
+    if (Math.max(d.width, d.height) > max) o.targetSize = d.width >= d.height ? { width: max } : { height: max };
+    const get = async () => {
+      const px = await im.getPixels(o);
+      try { return "data:image/jpeg;base64," + (await im.encodeImageData({ imageData: px.imageData, base64: true })); }
+      finally { try { px.imageData.dispose(); } catch (e) {} }
+    };
+    try { return await get(); } catch (e) {}
+    try { let u = null; await core.executeAsModal(async () => { u = await get(); }, { commandName: "Hình thu nhỏ" }); return u; } catch (e) { return null; }
+  }
+
+  // batchPlay tra loi trong ket qua chu khong nem loi, nen phai tu kiem tra
+  async function play(cmd) {
+    cmd._options = { dialogOptions: "dontDisplay" };
+    const out = await action.batchPlay([cmd], {});
+    const bad = (out || []).find((r) => r && r._obj === "error");
+    if (bad) throw new Error(bad.message || "Photoshop không chạy được lệnh " + cmd._obj);
+    return out;
+  }
+
+  const baseName = (n) => n.replace(/\.[A-Za-z0-9]{2,5}$/, "");
+
+  function plan(doc, o) {
+    const dpi = Number(o.dpi);
+    if (!(dpi >= 50 && dpi <= 1200)) throw new Error("Độ phân giải phải từ 50 đến 1200 dpi.");
+    const mode = modeKey(doc);
+    if (mode === "bitmapMode") throw new Error("Ảnh Bitmap (đen trắng 1 bit) không cần chuẩn theo cách này.");
+    const resample = o.sizeMode === "print";
+    const f = resample ? dpi / doc.resolution : 1;
+    const w = Math.round(doc.width * f), h = Math.round(doc.height * f);
+    if (Math.max(w, h) > MAX_PX && f > 1)
+      throw new Error(`Lên ${dpi} dpi thì ảnh thành ${w} x ${h} px, vượt ${MAX_PX} px. Hãy chọn dpi thấp hơn.`);
+    return { dpi, mode, resample, w, h, toCmyk: !!o.cmyk && CONVERTIBLE.includes(mode),
+      needRes: Math.abs(doc.resolution - dpi) > 0.01 };
+  }
+
+  async function chuanFileIn(o) {
+    if (!app.documents.length) throw new Error("Chưa mở file nào trong Photoshop.");
+    const src = app.activeDocument;
+    const p = plan(src, o);
+    let warn = "";
+    const before = { w: src.width, h: src.height, dpi: src.resolution };
+
+    if (o.cmyk && !p.toCmyk && p.mode !== "CMYKColorMode") warn = `Ảnh ${modeName(src)} giữ nguyên hệ màu.`;
+    if (p.toCmyk && constants.BitsPerChannelType && src.bitsPerChannel === constants.BitsPerChannelType.THIRTYTWO)
+      throw new Error("Ảnh 32 bit không đổi thẳng sang CMYK được. Vào Image > Mode chọn 8 Bits/Channel rồi chạy lại.");
+    if (!p.needRes && !p.toCmyk) return { changed: false, name: src.name, warn };
+    if (p.resample && p.needRes && before.dpi < p.dpi * 0.75)
+      warn = `Ảnh gốc chỉ ${num(before.dpi)} dpi, nâng lên không nét hơn.`;
+    if (!p.resample && p.needRes) warn = `Khổ in đổi thành ${cmText(before.w, before.h, p.dpi)}.`;
+
+    return run(src, { name: baseName(src.name) + "_IN", history: "Chuẩn file in", copy: o.copy }, async (doc) => {
+      if (p.toCmyk) {
+        const visible = Array.from(doc.layers).filter((l) => l.visible);
+        const many = visible.length > 1 || (visible.length === 1 && !!visible[0].layers && visible[0].layers.length > 0);
+        if (o.merge && many) {
+          // Merge Visible bi mo khi layer dang chon la layer an, nen chon layer hien truoc
+          await play({ _obj: "select", _target: [{ _ref: "layer", _id: visible[0].id }], makeVisible: false });
+          await play({ _obj: "mergeVisible" });
+        } else if (!o.merge && many) warn = warn || "Còn nhiều layer, nên xem lại màu.";
+        await toCmyk(doc);
+      }
+      if (p.needRes) {
+        const cmd = { _obj: "imageSize", resolution: { _unit: "densityUnit", _value: p.dpi } };
+        if (p.resample) {
+          cmd.scaleStyles = true;
+          cmd.constrainProportions = true;
+          cmd.interfaceIconFrameDimmed = { _enum: "interpolationType", _value: "automaticInterpolation" };
+        }
+        await play(cmd);
+      }
+      if (Math.abs(doc.resolution - p.dpi) > 0.01) throw new Error("Photoshop chưa đổi được độ phân giải.");
+      return { warn };
+    });
+  }
+
+  async function toMode(doc, key) {
+    await play({ _obj: "convertMode", to: { _class: key }, merge: false, rasterize: false });
+    if (modeKey(doc) !== key) throw new Error(`Photoshop chưa đổi được sang ${MODE_NAMES[key]}.`);
+  }
+  const toCmyk = (doc) => toMode(doc, "CMYKColorMode");
+  const need = () => {
+    const d = app.documents.length ? app.activeDocument : null;
+    if (!d) throw new Error("Chưa mở file nào trong Photoshop.");
+    return d;
+  };
+  const is32 = (d) => !!constants.BitsPerChannelType && d.bitsPerChannel === constants.BitsPerChannelType.THIRTYTWO;
+
+  async function doiMau(o) {
+    const src = need(), key = o.to === "RGB" ? "RGBColorMode" : "CMYKColorMode", mode = modeKey(src);
+    if (mode === key) return { changed: false, warn: `File đang là ${o.to} rồi.` };
+    if (mode === "bitmapMode" || mode === "multichannelMode") throw new Error(`Ảnh hệ ${modeName(src)} không đổi thẳng được.`);
+    if (is32(src)) throw new Error("Ảnh 32 bit chưa làm được. Vào Image > Mode chọn 8 Bits/Channel rồi chạy lại.");
+    const warn = src.layers.length > 1 ? "Còn nhiều layer, nên xem lại màu." : "";
+    return run(src, { name: `${baseName(src.name)}_${o.to}`, history: `Đổi sang ${o.to}`, copy: o.copy }, async (doc) => {
+      await toMode(doc, key); return { warn };
+    });
+  }
+
+  // o.by: "w" | "h" giu ty le theo canh do; "both" bop meo theo ca hai canh
+  function sizePlan(d, o) {
+    const w0 = d.width, h0 = d.height, dpi = d.resolution, W = Number(o.w), H = Number(o.h), P = (c) => Math.round((c / 2.54) * dpi);
+    if (o.by !== "h" && !(W >= 0.1 && W <= 1000)) throw new Error("Nhập chiều rộng bằng cm.");
+    if (o.by !== "w" && !(H >= 0.1 && H <= 1000)) throw new Error("Nhập chiều cao bằng cm.");
+    let w, h;
+    if (o.by === "w") { w = P(W); h = Math.round((h0 * w) / w0); } else if (o.by === "h") { h = P(H); w = Math.round((w0 * h) / h0); } else { w = P(W); h = P(H); }
+    w = Math.max(1, w); h = Math.max(1, h);
+    return { w, h, up: Math.max(w / w0, h / h0), same: Math.abs(w - w0) <= 1 && Math.abs(h - h0) <= 1 };
+  }
+  async function doiKichThuoc(o) {
+    const src = need(), p = sizePlan(src, o);
+    if (Math.max(p.w, p.h) > MAX_PX) throw new Error(`Ảnh thành ${p.w} x ${p.h} px, vượt ${MAX_PX} px.`);
+    if (p.same) return { changed: false, warn: "File đang đúng cỡ này rồi." };
+    const warn = p.up > 1.3 ? `Phóng to ${num(p.up)} lần, nên làm nét AI trước.` : "";
+    return run(src, { name: `${baseName(src.name)}_${num2(toCm(p.w, src.resolution))}x${num2(toCm(p.h, src.resolution))}cm`, history: "Đổi kích thước", copy: o.copy }, async (doc) => {
+      await play({ _obj: "imageSize", width: pxu(p.w), height: pxu(p.h), scaleStyles: true, constrainProportions: false,
+        interfaceIconFrameDimmed: { _enum: "interpolationType", _value: "automaticInterpolation" } });
+      if (Math.abs(doc.width - p.w) > 1 || Math.abs(doc.height - p.h) > 1) throw new Error("Photoshop chưa đổi được kích thước.");
+      return { warn };
+    });
+  }
+
+  // ---- Undo / Redo theo History cua file dang mo ----
+  function histPos(d) {
+    const list = Array.from(d.historyStates).filter((x) => !x.snapshot), cur = d.activeHistoryState;
+    return { list, i: cur ? list.findIndex((x) => x.id === cur.id) : -1 };
+  }
+  const histId = () => { try { return app.activeDocument.activeHistoryState.id; } catch (e) { return null; } };
+  async function buoc(delta) {
+    const d = need(), { list, i } = histPos(d), t = i >= 0 ? list[i + delta] : null;
+    if (!t) return { moved: false, warn: delta < 0 ? "Không còn bước nào để undo." : "Không còn bước nào để redo." };
+    const from = histId(), name = delta < 0 ? list[i].name : t.name;
+    await core.executeAsModal(async () => { d.activeHistoryState = t; }, { commandName: delta < 0 ? "Undo" : "Redo" });
+    return { moved: true, from, to: histId(), name };
+  }
+
+  // ---- Lam net AI: xuat PNG vao thu muc du lieu cua plugin, chuong trinh nen chay model roi tra ve TIFF ----
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let aiCancel = null;
+  function huyNet() { if (aiCancel) aiCancel(); }
+  async function readText(dir, name) { try { return String(await (await dir.getEntry(name)).read()); } catch (e) { return ""; } }
+
+  async function lamNet(o, tell) {
+    const src = need(), scale = Number(o.scale), mode = modeKey(src), dpi = src.resolution, W = src.width * scale, H = src.height * scale;
+    if (scale !== 2 && scale !== 4) throw new Error("Chọn 2x hoặc 4x.");
+    if (mode === "bitmapMode" || mode === "multichannelMode") throw new Error(`Ảnh hệ ${modeName(src)} chưa làm nét được.`);
+    if (is32(src)) throw new Error("Ảnh 32 bit chưa làm được. Vào Image > Mode chọn 8 Bits/Channel rồi chạy lại.");
+    if (Math.max(W, H) > MAX_PX || W * H * 3 > 4e9) throw new Error(`Ảnh sẽ thành ${W} x ${H} px, quá lớn. ${scale === 4 ? "Chọn 2x." : "Ảnh này đủ lớn rồi."}`);
+    const srcId = src.id, base = baseName(src.name), bleed = bleeds.get(src.id);
+    const fs = require("uxp").storage.localFileSystem, dir = await fs.getDataFolder();
+    for (const f of await dir.getEntries()) if (/^(in|out|viec|tt|huy)-/.test(f.name)) { try { await f.delete(); } catch (e) {} }
+    const id = "a" + Date.now().toString(36), png = await dir.createFile(`in-${id}.png`, { overwrite: true });
+    tell && tell("Đang chuẩn bị ảnh...");
+    await core.executeAsModal(async () => {
+      const t = await src.duplicate(`pt_${id}`, true);
+      try {
+        app.activeDocument = t;
+        if (modeKey(t) !== "RGBColorMode") await toMode(t, "RGBColorMode");
+        if (t.layers.length > 1 || !t.layers[0].isBackgroundLayer) await play({ _obj: "flattenImage" });
+        if (constants.BitsPerChannelType && t.bitsPerChannel !== constants.BitsPerChannelType.EIGHT) await play({ _obj: "convertMode", depth: 8, merge: false, rasterize: false });
+        // Ve sRGB de model nhan dung mau. Khong doi duoc thi van dung ICC nam trong PNG.
+        try { await t.convertProfile("sRGB IEC61966-2.1", constants.Intent.RELATIVECOLORIMETRIC, true, true); } catch (e) {}
+        const opt = { interlaced: false }; if (constants.PNGMethod && constants.PNGMethod.QUICK) opt.method = constants.PNGMethod.QUICK;
+        await t.saveAs.png(png, opt, true);
+      } finally { try { await t.closeWithoutSaving(); } catch (e) {} try { app.activeDocument = src; } catch (e) {} }
+    }, { commandName: "Chuẩn bị ảnh cho AI" });
+
+    let stop = false; aiCancel = () => { stop = true; };
+    const clean = async () => { for (const n of [`in-${id}.png`, `out-${id}.tif`, `tt-${id}.txt`, `viec-${id}.txt`, `huy-${id}.txt`]) { try { await (await dir.getEntry(n)).delete(); } catch (e) {} } };
+    try {
+      const v = await dir.createFile(`viec-${id}.txt`, { overwrite: true });
+      await v.write(`scale=${scale}\nmodel=${o.model === "ky" ? "ky" : "nhanh"}\ndpi=${dpi * scale}\nhet\n`);
+      const t0 = Date.now(); let seen = false, told = false;
+      for (;;) {
+        await wait(600);
+        const s = await readText(dir, `tt-${id}.txt`), ln = s.split("\n")[0];
+        if (/\nhet/.test(s)) {
+          seen = true;
+          if (ln.startsWith("xong")) break;
+          if (ln.startsWith("huy")) throw new Error("Đã hủy.");
+          if (ln.startsWith("loi")) throw new Error(ln.slice(4));
+          const m = /^chay (\d+) (-?\d+)/.exec(ln);
+          if (m && tell && !stop) { const left = Number(m[2]); tell(`Đang làm nét ${m[1]}%` + (left > 90 ? `, còn ${Math.round(left / 60)} phút` : left > 0 ? `, còn ${left} giây` : "")); }
+        }
+        if (stop && !told) { told = true; tell && tell("Đang hủy..."); const h = await dir.createFile(`huy-${id}.txt`, { overwrite: true }); await h.write("huy"); if (!seen) throw new Error("Đã hủy."); }
+        if (!seen && Date.now() - t0 > 25000) throw new Error("Chưa thấy chương trình AI trả lời. Hãy chạy lại bộ cài mới nhất một lần.");
+      }
+      tell && tell("Đang mở kết quả...");
+      const tif = await dir.getEntry(`out-${id}.tif`);
+      let r;
+      await core.executeAsModal(async () => {
+        const before = new Set(Array.from(app.documents).map((x) => x.id));
+        let d = null;
+        try {
+          await play({ _obj: "open", null: { _path: fs.createSessionToken(tif), _kind: "local" } });
+          d = Array.from(app.documents).find((x) => !before.has(x.id));
+        } catch (e) {}
+        if (!d) d = await app.open(tif);
+        // Tach khoi file tam trong thu muc plugin
+        const doc = await d.duplicate(`${base}_net${scale}x`);
+        await d.closeWithoutSaving();
+        app.activeDocument = doc;
+        if (mode === "CMYKColorMode") await toCmyk(doc); else if (mode === "grayscaleMode") await toMode(doc, "grayscaleMode");
+        if (Math.abs(doc.resolution - dpi * scale) > 0.5) await play({ _obj: "imageSize", resolution: { _unit: "densityUnit", _value: dpi * scale } });
+        copies.add(doc.id); if (bleed) bleeds.set(doc.id, bleed);
+        r = { changed: true, name: doc.name, w: doc.width, h: doc.height, dpi: doc.resolution, mode: modeName(doc), copy: true, docId: doc.id, srcId,
+          warn: mode === "CMYKColorMode" ? "Chữ đen có thể thành 4 màu, nên xem lại." : "" };
+      }, { commandName: "Mở ảnh đã làm nét" });
+      return r;
+    } finally { aiCancel = null; if (!stop) await clean(); }
+  }
+
+  // ---- Cac buoc: ten hien thi va chay lai ----
+  const STEPS = {
+    themBleed: { keys: ["mm", "inset", "guides"], label: (a) => `Bleed ${num(a.mm)} mm, cấn ${num(a.inset)}`, run: themBleed },
+    chuanFileIn: { keys: ["dpi", "sizeMode", "cmyk", "merge"], label: (a) => `Chuẩn file ${a.dpi} dpi${a.cmyk ? ", CMYK" : ""}`, run: chuanFileIn },
+    doiMau: { keys: ["to"], label: (a) => `Đổi sang ${a.to}`, run: doiMau },
+    doiKichThuoc: { keys: ["by", "w", "h"], label: (a) => (a.by === "w" ? `Rộng ${num2(a.w)} cm` : a.by === "h" ? `Cao ${num2(a.h)} cm` : `${num2(a.w)} × ${num2(a.h)} cm`), run: doiKichThuoc },
+    lamNet: { keys: ["scale", "model"], label: (a) => `Làm nét AI ${a.scale}x`, run: lamNet }
+  };
+  const makeStep = (fn, o) => { const args = {}; STEPS[fn].keys.forEach((k) => { args[k] = o[k]; }); return { fn, args }; };
+  const stepLabel = (s) => (STEPS[s.fn] ? STEPS[s.fn].label(s.args) : "?");
+  async function runStep(s, copy, tell) {
+    if (!STEPS[s.fn]) throw new Error("Bước này không có trong bản hiện tại.");
+    return STEPS[s.fn].run(Object.assign({}, s.args, { copy }), tell);
+  }
+  // Chay ca chuoi tren file dang mo
+  async function runSteps(steps, copy, tell) {
+    const srcId = need().id, warns = []; let last = null;
+    for (let i = 0; i < steps.length; i++) {
+      const pre = steps.length > 1 ? `Bước ${i + 1}/${steps.length}: ` : "";
+      tell && tell(pre + stepLabel(steps[i]));
+      const r = await runStep(steps[i], copy, tell && ((t) => tell(pre + t)));
+      if (r.changed) last = r; if (r.warn && r.changed && !warns.includes(r.warn)) warns.push(r.warn);
+    }
+    return Object.assign({ changed: false }, last, { srcId, warn: warns[0] || "" });
+  }
+  // Cho moi file dang mo, bo qua ban sao do tool tao
+  async function runAll(steps, copy, tell) {
+    const docs = Array.from(app.documents).filter((d) => !copies.has(d.id)), bad = []; let n = 0;
+    for (const d of docs) {
+      tell && tell(`File ${n + bad.length + 1}/${docs.length}...`);
+      try {
+        await core.executeAsModal(async () => { app.activeDocument = d; }, { commandName: "Chọn file" });
+        await runSteps(steps, copy, null); n++;
+      } catch (e) { bad.push(d.name); }
+    }
+    return { n, bad };
+  }
+  // De cac buoc ghi duoc vao bang Window > Actions cua Photoshop (chi co tac dung khi Photoshop dang ghi Action)
+  function recordNative(s) {
+    if (s.fn === "lamNet" || typeof action.recordAction !== "function") return;
+    try { const p = action.recordAction({ name: "Prepress Tools: " + stepLabel(s), methodName: "ptActionStep" }, { fn: s.fn, args: s.args }); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
+
+  // Lam tren ban sao (tao 1 lan, buoc sau lam tiep tren ban sao do) hoac tren file goc.
+  // Moi cong cu la 1 buoc Undo. Loi giua chung thi tra lai nhu cu.
+  async function run(src, opt, work) {
+    let result;
+    await core.executeAsModal(async (ctx) => {
+      let doc = src, susp = null, made = false;
+      if (opt.copy && !copies.has(src.id)) {
+        doc = await src.duplicate(opt.name);
+        made = true;
+        app.activeDocument = doc;
+      }
+      susp = await ctx.hostControl.suspendHistory({ documentID: doc.id, name: opt.history });
+      try {
+        const r = await work(doc);
+        await ctx.hostControl.resumeHistory(susp, true); susp = null;
+        if (made) { copies.add(doc.id); const k = bleeds.get(src.id); if (k && !bleeds.has(doc.id)) bleeds.set(doc.id, k); }
+        result = Object.assign({ changed: true, name: doc.name, w: doc.width, h: doc.height, dpi: doc.resolution,
+          mode: modeName(doc), copy: copies.has(doc.id), docId: doc.id, srcId: src.id }, r);
+      } catch (e) {
+        if (susp) { try { await ctx.hostControl.resumeHistory(susp, false); } catch (_) {} }
+        if (made) { try { await doc.closeWithoutSaving(); } catch (_) {} }
+        throw e;
+      }
+    }, { commandName: opt.history });
+    return result;
+  }
+
+  const px = (mm, dpi) => Math.round((mm / 25.4) * dpi);
+  const pxu = (v) => ({ _unit: "pixelsUnit", _value: v });
+  const SEL = [{ _ref: "channel", _property: "selection" }];
+
+  async function themBleed(o) {
+    if (!app.documents.length) throw new Error("Chưa mở file nào trong Photoshop.");
+    const src = app.activeDocument, mm = Number(o.mm), inset = Number(o.inset), mode = modeKey(src), dpi = src.resolution;
+    if (!(mm >= 0.5 && mm <= 20)) throw new Error("Bleed phải từ 0,5 đến 20 mm.");
+    if (!(inset >= 0.1 && inset <= 3)) throw new Error("Cấn vào trong phải từ 0,1 đến 3 mm.");
+    if (mode === "bitmapMode" || mode === "multichannelMode") throw new Error(`Ảnh hệ ${modeName(src)} không tô Content-Aware được.`);
+    if (constants.BitsPerChannelType && src.bitsPerChannel === constants.BitsPerChannelType.THIRTYTWO)
+      throw new Error("Ảnh 32 bit chưa làm được. Vào Image > Mode chọn 8 Bits/Channel rồi chạy lại.");
+    const b = px(mm, dpi), e = Math.max(1, px(inset, dpi)), w = src.width, h = src.height;
+    if (b < 1) throw new Error(`Ảnh ${num(dpi)} dpi quá thấp để thêm bleed ${num(mm)} mm.`);
+    if (w <= 4 * e || h <= 4 * e) throw new Error("Ảnh quá nhỏ để thêm bleed.");
+    const old = bleeds.get(src.id), cw = toCm(w, dpi), ch = toCm(h, dpi);
+    const trim = old && near(cw, old.w + old.mm / 5) && near(ch, old.h + old.mm / 5) ? { w: old.w, h: old.h, mm: old.mm + mm } : { w: cw, h: ch, mm };
+    let warn = dpi < 200 ? `Ảnh chỉ ${num(dpi)} dpi, in có thể không nét.` : "";
+
+    return run(src, { name: `${baseName(src.name)}_bleed_${num(mm)}mm`, history: `Thêm bleed ${num(mm)} mm`, copy: o.copy }, async (doc) => {
+      if (mode === "indexedColorMode") await toCmyk(doc);
+      const ls = Array.from(doc.layers);
+      if (ls.length > 1 || !ls[0].isBackgroundLayer) await play({ _obj: "flattenImage" });
+      await play({ _obj: "canvasSize", relative: true, width: pxu(2 * b), height: pxu(2 * b),
+        horizontal: { _enum: "horizontalLocation", _value: "center" }, vertical: { _enum: "verticalLocation", _value: "center" },
+        canvasExtensionColorType: { _enum: "canvasExtensionColorType", _value: "white" } });
+      if (doc.width !== w + 2 * b || doc.height !== h + 2 * b) throw new Error("Photoshop chưa nới được khổ file.");
+      // Chon phan ruot da thut vao, roi dao vung chon thanh khung vien
+      await play({ _obj: "set", _target: SEL, to: { _obj: "rectangle", top: pxu(b + e), left: pxu(b + e), bottom: pxu(b + h - e), right: pxu(b + w - e) } });
+      await play({ _obj: "inverse" });
+      await play({ _obj: "fill", using: { _enum: "fillContents", _value: "contentAware" }, contentAwareColorAdaptationFill: true,
+        contentAwareRotateFill: false, contentAwareScaleFill: false, contentAwareMirrorFill: false,
+        opacity: { _unit: "percentUnit", _value: 100 }, mode: { _enum: "blendMode", _value: "normal" } });
+      await play({ _obj: "set", _target: SEL, to: { _enum: "ordinal", _value: "none" } });
+      if (CONVERTIBLE.includes(modeKey(doc))) await toCmyk(doc);
+      if (o.guides) {
+        try {
+          const D = constants.Direction;
+          [b, b + h].forEach((y) => doc.guides.add(D.HORIZONTAL, y));
+          [b, b + w].forEach((x) => doc.guides.add(D.VERTICAL, x));
+        } catch (_) { warn = warn || "Chưa đặt được guide."; }
+      }
+      bleeds.set(doc.id, trim);
+      return { warn };
+    });
+  }
+
+  return { info, thumb, chuanFileIn, themBleed, doiMau, doiKichThuoc, sizePlan, lamNet, huyNet, buoc, histId, bleedSize, num, num2, toCm, size2,
+    makeStep, stepLabel, runStep, runSteps, runAll, recordNative, isCopy: (id) => copies.has(id) };
+})();
+// Photoshop goi ham nay khi chay lai buoc da ghi trong Window > Actions
+var ptActionStep = async (ctx, info) => { await PTCore.runStep(info, false); };
+if (typeof module !== "undefined") module.exports = PTCore;
