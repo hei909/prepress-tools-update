@@ -1,0 +1,380 @@
+{
+  "manifestVersion": 5,
+  "id": "vn.thanhdat.prepresstools.ps",
+  "name": "Prepress Tools",
+  "version": "0.15.0",
+  "main": "index.html",
+  "host": {
+    "app": "PS",
+    "minVersion": "24.0.0",
+    "data": {
+      "apiVersion": 2
+    }
+  },
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "mainPanel",
+      "label": {
+        "default": "Prepress Tools"
+      },
+      "minimumSize": {
+        "width": 250,
+        "height": 300
+      },
+      "maximumSize": {
+        "width": 600,
+        "height": 2000
+      },
+      "preferredDockedSize": {
+        "width": 314,
+        "height": 640
+      },
+      "preferredFloatingSize": {
+        "width": 314,
+        "height": 640
+      },
+      "icons": [
+        {
+          "width": 23,
+          "height": 23,
+          "path": "icons/panel.png",
+          "scale": [
+            1,
+            2
+          ],
+          "theme": [
+            "darkest",
+            "dark",
+            "medium",
+            "lightest",
+            "light",
+            "all"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "id": "p-bleed",
+      "label": {
+        "default": "Bleed"
+      },
+      "minimumSize": {
+        "width": 250,
+        "height": 300
+      },
+      "maximumSize": {
+        "width": 600,
+        "height": 2000
+      },
+      "preferredDockedSize": {
+        "width": 314,
+        "height": 640
+      },
+      "preferredFloatingSize": {
+        "width": 314,
+        "height": 640
+      },
+      "icons": [
+        {
+          "width": 23,
+          "height": 23,
+          "path": "icons/p-bleed.png",
+          "scale": [
+            1,
+            2
+          ],
+          "theme": [
+            "darkest",
+            "dark",
+            "medium",
+            "lightest",
+            "light",
+            "all"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "id": "p-size",
+      "label": {
+        "default": "Đổi khổ"
+      },
+      "minimumSize": {
+        "width": 250,
+        "height": 300
+      },
+      "maximumSize": {
+        "width": 600,
+        "height": 2000
+      },
+      "preferredDockedSize": {
+        "width": 314,
+        "height": 640
+      },
+      "preferredFloatingSize": {
+        "width": 314,
+        "height": 640
+      },
+      "icons": [
+        {
+          "width": 23,
+          "height": 23,
+          "path": "icons/p-size.png",
+          "scale": [
+            1,
+            2
+          ],
+          "theme": [
+            "darkest",
+            "dark",
+            "medium",
+            "lightest",
+            "light",
+            "all"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "id": "p-ai",
+      "label": {
+        "default": "Làm nét"
+      },
+      "minimumSize": {
+        "width": 250,
+        "height": 300
+      },
+      "maximumSize": {
+        "width": 600,
+        "height": 2000
+      },
+      "preferredDockedSize": {
+        "width": 314,
+        "height": 640
+      },
+      "preferredFloatingSize": {
+        "width": 314,
+        "height": 640
+      },
+      "icons": [
+        {
+          "width": 23,
+          "height": 23,
+          "path": "icons/p-ai.png",
+          "scale": [
+            1,
+            2
+          ],
+          "theme": [
+            "darkest",
+            "dark",
+            "medium",
+            "lightest",
+            "light",
+            "all"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "id": "p-edit",
+      "label": {
+        "default": "Sửa ảnh"
+      },
+      "minimumSize": {
+        "width": 250,
+        "height": 300
+      },
+      "maximumSize": {
+        "width": 600,
+        "height": 2000
+      },
+      "preferredDockedSize": {
+        "width": 314,
+        "height": 640
+      },
+      "preferredFloatingSize": {
+        "width": 314,
+        "height": 640
+      },
+      "icons": [
+        {
+          "width": 23,
+          "height": 23,
+          "path": "icons/p-edit.png",
+          "scale": [
+            1,
+            2
+          ],
+          "theme": [
+            "darkest",
+            "dark",
+            "medium",
+            "lightest",
+            "light",
+            "all"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "id": "p-id",
+      "label": {
+        "default": "Ảnh thẻ"
+      },
+      "minimumSize": {
+        "width": 250,
+        "height": 300
+      },
+      "maximumSize": {
+        "width": 600,
+        "height": 2000
+      },
+      "preferredDockedSize": {
+        "width": 314,
+        "height": 640
+      },
+      "preferredFloatingSize": {
+        "width": 314,
+        "height": 640
+      },
+      "icons": [
+        {
+          "width": 23,
+          "height": 23,
+          "path": "icons/p-id.png",
+          "scale": [
+            1,
+            2
+          ],
+          "theme": [
+            "darkest",
+            "dark",
+            "medium",
+            "lightest",
+            "light",
+            "all"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "id": "p-prep",
+      "label": {
+        "default": "File in"
+      },
+      "minimumSize": {
+        "width": 250,
+        "height": 300
+      },
+      "maximumSize": {
+        "width": 600,
+        "height": 2000
+      },
+      "preferredDockedSize": {
+        "width": 314,
+        "height": 640
+      },
+      "preferredFloatingSize": {
+        "width": 314,
+        "height": 640
+      },
+      "icons": [
+        {
+          "width": 23,
+          "height": 23,
+          "path": "icons/p-prep.png",
+          "scale": [
+            1,
+            2
+          ],
+          "theme": [
+            "darkest",
+            "dark",
+            "medium",
+            "lightest",
+            "light",
+            "all"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "panel",
+      "id": "p-act",
+      "label": {
+        "default": "Lặp lại"
+      },
+      "minimumSize": {
+        "width": 250,
+        "height": 300
+      },
+      "maximumSize": {
+        "width": 600,
+        "height": 2000
+      },
+      "preferredDockedSize": {
+        "width": 314,
+        "height": 640
+      },
+      "preferredFloatingSize": {
+        "width": 314,
+        "height": 640
+      },
+      "icons": [
+        {
+          "width": 23,
+          "height": 23,
+          "path": "icons/p-act.png",
+          "scale": [
+            1,
+            2
+          ],
+          "theme": [
+            "darkest",
+            "dark",
+            "medium",
+            "lightest",
+            "light",
+            "all"
+          ]
+        }
+      ]
+    }
+  ],
+  "icons": [
+    {
+      "width": 24,
+      "height": 24,
+      "path": "icons/plugin.png",
+      "scale": [
+        1,
+        2
+      ],
+      "theme": [
+        "darkest",
+        "dark",
+        "medium",
+        "lightest",
+        "light",
+        "all"
+      ],
+      "species": [
+        "pluginList"
+      ]
+    }
+  ],
+  "requiredPermissions": {
+    "localFileSystem": "fullAccess",
+    "ipc": {
+      "enablePluginCommunication": true
+    }
+  }
+}
