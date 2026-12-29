@@ -1,4 +1,4 @@
-version=0.15.0
+version=0.15.1
 notes=Thu gọn vẫn hiện đủ 7 icon
 appver=6
 app=PrepressToolsPS-CapNhat.exe|009d7fab0e8181a389ba0991f38d22baddc35c423ca8d32054c63348322bbe46|131072
@@ -68,7 +68,7 @@ file=icons/tick.png|805a984b3176de1aaea8710b983286ecfd045ed5a0dad8f58fec5a138dce
 file=icons/undo.png|00aa301545b4d6118463419386cdddd8d4f1ab66e5e2cbee824742a1162829a4|1139
 file=icons/x.png|c19223910bd04e7b8012c47abc465f19dfaa67e07ada86a2780aef62a9a07cbf|676
 file=index.html|e9a8f3fba757db47441b7b28f2ef0cde488279fd1edbac79b8801f1398cdcbfe|18911
-file=main.js|711ad2ee4bfca32e5a52b77bfc48554c2300f88ded7ce53491e12ed0f2ad5c33|76119
-file=manifest.json|89d8ebd0fac169e6e7eec5e3c8e2ce2c688040aa58f11c4080935a25597f36d9|7062
+file=main.js|877061f432f8ced0027c35f0d4fe2e528beef120f5b7d7ef23fa9ab89fa1f5a8|76149
+file=manifest.json|457c3007943097225d42b3628c8210e7555aec0da740a3adb3525f453214860a|7062
 file=style.css|a865c7842b92f561a93e5cc53b8b74fd6c0d434c118747732bc326dcc9a6ccd8|22873
 end=64
