@@ -1,0 +1,74 @@
+7767517
+72 73
+Input data 0 1 data
+Split sp 1 2 data a b
+Convolution c0 1 1 a x0 0=64 1=3 4=1 5=1 6=1728
+PReLU p1 1 1 x0 x1 0=64
+Convolution c2 1 1 x1 x2 0=64 1=3 4=1 5=1 6=36864
+PReLU p3 1 1 x2 x3 0=64
+Convolution c4 1 1 x3 x4 0=64 1=3 4=1 5=1 6=36864
+PReLU p5 1 1 x4 x5 0=64
+Convolution c6 1 1 x5 x6 0=64 1=3 4=1 5=1 6=36864
+PReLU p7 1 1 x6 x7 0=64
+Convolution c8 1 1 x7 x8 0=64 1=3 4=1 5=1 6=36864
+PReLU p9 1 1 x8 x9 0=64
+Convolution c10 1 1 x9 x10 0=64 1=3 4=1 5=1 6=36864
+PReLU p11 1 1 x10 x11 0=64
+Convolution c12 1 1 x11 x12 0=64 1=3 4=1 5=1 6=36864
+PReLU p13 1 1 x12 x13 0=64
+Convolution c14 1 1 x13 x14 0=64 1=3 4=1 5=1 6=36864
+PReLU p15 1 1 x14 x15 0=64
+Convolution c16 1 1 x15 x16 0=64 1=3 4=1 5=1 6=36864
+PReLU p17 1 1 x16 x17 0=64
+Convolution c18 1 1 x17 x18 0=64 1=3 4=1 5=1 6=36864
+PReLU p19 1 1 x18 x19 0=64
+Convolution c20 1 1 x19 x20 0=64 1=3 4=1 5=1 6=36864
+PReLU p21 1 1 x20 x21 0=64
+Convolution c22 1 1 x21 x22 0=64 1=3 4=1 5=1 6=36864
+PReLU p23 1 1 x22 x23 0=64
+Convolution c24 1 1 x23 x24 0=64 1=3 4=1 5=1 6=36864
+PReLU p25 1 1 x24 x25 0=64
+Convolution c26 1 1 x25 x26 0=64 1=3 4=1 5=1 6=36864
+PReLU p27 1 1 x26 x27 0=64
+Convolution c28 1 1 x27 x28 0=64 1=3 4=1 5=1 6=36864
+PReLU p29 1 1 x28 x29 0=64
+Convolution c30 1 1 x29 x30 0=64 1=3 4=1 5=1 6=36864
+PReLU p31 1 1 x30 x31 0=64
+Convolution c32 1 1 x31 x32 0=64 1=3 4=1 5=1 6=36864
+PReLU p33 1 1 x32 x33 0=64
+Convolution c34 1 1 x33 x34 0=64 1=3 4=1 5=1 6=36864
+PReLU p35 1 1 x34 x35 0=64
+Convolution c36 1 1 x35 x36 0=64 1=3 4=1 5=1 6=36864
+PReLU p37 1 1 x36 x37 0=64
+Convolution c38 1 1 x37 x38 0=64 1=3 4=1 5=1 6=36864
+PReLU p39 1 1 x38 x39 0=64
+Convolution c40 1 1 x39 x40 0=64 1=3 4=1 5=1 6=36864
+PReLU p41 1 1 x40 x41 0=64
+Convolution c42 1 1 x41 x42 0=64 1=3 4=1 5=1 6=36864
+PReLU p43 1 1 x42 x43 0=64
+Convolution c44 1 1 x43 x44 0=64 1=3 4=1 5=1 6=36864
+PReLU p45 1 1 x44 x45 0=64
+Convolution c46 1 1 x45 x46 0=64 1=3 4=1 5=1 6=36864
+PReLU p47 1 1 x46 x47 0=64
+Convolution c48 1 1 x47 x48 0=64 1=3 4=1 5=1 6=36864
+PReLU p49 1 1 x48 x49 0=64
+Convolution c50 1 1 x49 x50 0=64 1=3 4=1 5=1 6=36864
+PReLU p51 1 1 x50 x51 0=64
+Convolution c52 1 1 x51 x52 0=64 1=3 4=1 5=1 6=36864
+PReLU p53 1 1 x52 x53 0=64
+Convolution c54 1 1 x53 x54 0=64 1=3 4=1 5=1 6=36864
+PReLU p55 1 1 x54 x55 0=64
+Convolution c56 1 1 x55 x56 0=64 1=3 4=1 5=1 6=36864
+PReLU p57 1 1 x56 x57 0=64
+Convolution c58 1 1 x57 x58 0=64 1=3 4=1 5=1 6=36864
+PReLU p59 1 1 x58 x59 0=64
+Convolution c60 1 1 x59 x60 0=64 1=3 4=1 5=1 6=36864
+PReLU p61 1 1 x60 x61 0=64
+Convolution c62 1 1 x61 x62 0=64 1=3 4=1 5=1 6=36864
+PReLU p63 1 1 x62 x63 0=64
+Convolution c64 1 1 x63 x64 0=64 1=3 4=1 5=1 6=36864
+PReLU p65 1 1 x64 x65 0=64
+Convolution c66 1 1 x65 x66 0=48 1=3 4=1 5=1 6=27648
+PixelShuffle ps 1 1 x66 ps 0=4
+Interp up 1 1 b up 0=1 1=4.000000e+00 2=4.000000e+00
+BinaryOp add 2 1 ps up output 0=0
